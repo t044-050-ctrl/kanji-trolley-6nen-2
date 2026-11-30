@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢字トロッコ６年</title>
+<meta property="og:title" content="漢字トロッコ６年">
+<meta property="og:description" content="【６年国語】漢字の正しい読みを選ぶ学習ゲームです。">
+<meta property="og:type" content="website">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=M+PLUS+Rounded+1c:wght@700;800;900&family=Yusei+Magic&family=Noto+Serif+JP:wght@900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Inter', 'M PLUS Rounded 1c', sans-serif; 
+            touch-action: manipulation;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        * {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        input {
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
+        .text-shadow { text-shadow: 3px 3px 6px rgba(0,0,0,0.6); }
+        .correct-text-pop { 
+            animation: pop-in-out 0.8s ease-in-out forwards; 
+        }
+        @keyframes pop-in-out {
+            0% { transform: scale(0); opacity: 0; }
+            20% { transform: scale(1.2); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .bill { 
+            border: 2px solid #555; 
+            border-radius: 4px; 
+            padding: 1px 8px; 
+            font-size: 0.8rem; 
+            font-weight: bold;
+            color: #333;
+            background-color: #d4e8d4;
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        .bill-1000 { background-color: #d4e8d4; }
+        .bill-5000 { background-color: #e6d4e8; }
+        .bill-10000 { background-color: #e8d4d4; }
+        .coin { 
+            background-color: #ffd700; 
+            border: 2px solid #daa520; 
+            border-radius: 50%; 
+            width: 24px; 
+            height: 24px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: #8b4513; 
+            font-size: 0.65rem; 
+            font-weight: 900; 
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        @keyframes parachute-fall {
+            0% { transform: translate(-50%, -150px) rotate(0deg); }
+            25% { transform: translate(calc(-50% + 16px), 10vh) rotate(6deg); }
+            50% { transform: translate(calc(-50% - 16px), 24vh) rotate(-6deg); }
+            75% { transform: translate(calc(-50% + 12px), 37vh) rotate(4deg); }
+            100% { transform: translate(-50%, 49vh) rotate(0deg); }
+        }
+        .survivor {
+            animation: parachute-fall 5s ease-out forwards;
+            animation-fill-mode: both;
+        }
+        #fall-screen { 
+            background: linear-gradient(to bottom, #6d3611 0%, #8B4513 72%, #2563eb 72%, #1d4ed8 100%);
+        }
+        #fall-trolley { 
+            transition: top 1.4s cubic-bezier(0.55, 0.055, 0.675, 0.19), transform 1.4s ease-in; 
+        }
+        #fall-trolley.sinking {
+            transition: top 2.5s ease-out, transform 2.5s ease-out, opacity 2.5s ease-out;
+        }
+        #splash { 
+            transform: translate(-50%, -50%) scale(0); 
+            animation: splash-anim 0.7s ease-out forwards;
+        }
+        @keyframes splash-anim {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            60% { transform: translate(-50%, -90%) scale(2.2); opacity: 1; }
+            100% { transform: translate(-50%, -110%) scale(2.6); opacity: 0; }
+        }
+        @keyframes stage-anim {
+            0%, 100% { opacity: 0; transform: scale(0.5); }
+            20%, 80% { opacity: 1; transform: scale(1.15); }
+        }
+        .stage-clear {
+            animation: stage-anim 2.5s ease-in-out forwards;
+        }
+        @keyframes explosion-pop {
+            0% { transform: scale(0.2); opacity: 1; }
+            50% { transform: scale(2.5); opacity: 1; }
+            100% { transform: scale(3.5); opacity: 0; }
+        }
+        .explosion-anim {
+            animation: explosion-pop 1.1s ease-out forwards;
+        }
+        @keyframes bonus-float {
+            0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+            20% { transform: translate(-50%, -15px) scale(1.15); opacity: 1; }
+            80% { transform: translate(-50%, -35px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -55px) scale(0.9); opacity: 0; }
+        }
+        .bonus-pop {
+            animation: bonus-float 1.1s ease-out forwards;
+        }
+        .flick-key {
+            touch-action: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-gray-800 flex items-center justify-center min-h-screen">
+    <div id="capture-area" class="w-full h-screen relative overflow-hidden">
+        <canvas id="gameCanvas" class="w-full h-full absolute top-0 left-0 block"></canvas>
+
+        <!-- ゲームプレイ中 UI オーバーレイ -->
+        <div id="game-ui" class="absolute inset-0 flex flex-col items-center justify-between p-4 text-white pointer-events-none">
+            <!-- 上部ステータスバー -->
+            <div class="w-full max-w-4xl bg-black bg-opacity-50 backdrop-blur-sm p-3 rounded-2xl flex justify-between items-center pointer-events-auto border border-white/20">
+                 <div class="flex items-center gap-3 md:gap-4">
+                    <button id="mute-button" class="text-3xl hover:scale-110 transition-transform p-1" aria-label="ミュート切替">🔊</button>
+                    <div class="flex flex-col">
+                        <span id="stage-display" class="text-xs md:text-sm font-bold text-amber-300">ステージ 1 (1/10問)</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-xs text-gray-300">残り</span>
+                            <span id="timer" class="text-4xl md:text-5xl font-black text-yellow-300 text-shadow">6</span>
+                            <span class="text-xs text-gray-300">秒</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col items-end">
+                    <div id="money-display" class="text-lg md:text-2xl font-black text-yellow-300 text-shadow">所持金: 0円</div>
+                    <div id="wallet-breakdown" class="flex flex-wrap justify-end items-center gap-1 min-h-[28px] mt-1 max-w-[200px] md:max-w-xs"></div>
+                </div>
+            </div>
+
+            <!-- 問題と選択肢エリア -->
+            <div class="flex flex-col items-center justify-center flex-grow w-full max-w-3xl my-auto">
+                 <div id="question-area" class="mb-8 md:mb-12 bg-black/45 backdrop-blur-sm px-8 py-4 md:px-12 md:py-6 rounded-3xl border-2 border-white/30 shadow-2xl">
+                    <p class="font-black text-6xl sm:text-7xl md:text-8xl text-shadow text-center tracking-wider" id="kanji-display" style="font-family: 'Noto Serif JP', serif;"></p>
+                </div>
+                <div id="choice-area" class="grid grid-cols-2 gap-4 md:gap-8 w-full max-w-2xl pointer-events-auto px-2">
+                    <button id="choice-a" class="p-4 md:p-6 bg-blue-600 rounded-2xl text-xl sm:text-2xl md:text-3xl font-black hover:bg-blue-500 active:scale-95 transition-all duration-150 shadow-xl border-b-8 border-blue-800 flex items-center justify-center overflow-hidden">
+                        <span id="choice-a-text" class="whitespace-nowrap"></span>
+                    </button>
+                    <button id="choice-b" class="p-4 md:p-6 bg-red-600 rounded-2xl text-xl sm:text-2xl md:text-3xl font-black hover:bg-red-500 active:scale-95 transition-all duration-150 shadow-xl border-b-8 border-red-800 flex items-center justify-center overflow-hidden">
+                        <span id="choice-b-text" class="whitespace-nowrap"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="h-4"></div>
+        </div>
+
+        <!-- 正解フィードバックオーバーレイ -->
+        <div id="correct-feedback" class="hidden absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none">
+            <p id="correct-feedback-text" class="text-8xl md:text-9xl font-black text-yellow-400 text-shadow">正解！</p>
+            <div id="monkey-reward-badge" class="hidden mt-3 px-6 py-2 bg-orange-500 text-white text-2xl md:text-4xl font-black rounded-full border-4 border-yellow-300 shadow-2xl">
+                🐵 ＋200円
+            </div>
+        </div>
+
+        <!-- ボーナス獲得ポップアップ -->
+        <div id="bonus-feedback" class="hidden absolute z-30 pointer-events-none">
+            <p id="bonus-feedback-text" class="text-3xl md:text-5xl font-black text-yellow-300 text-shadow bg-amber-900/80 px-5 py-2 rounded-full border-2 border-yellow-300 whitespace-nowrap">🐹 +1,000円ボーナス！</p>
+        </div>
+
+        <!-- タイムオーバー爆破オーバーレイ -->
+        <div id="explosion-feedback" class="hidden absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none bg-red-900/30">
+            <div class="text-9xl explosion-anim">💥</div>
+            <p class="text-5xl md:text-7xl font-black text-red-500 text-shadow mt-4 bg-black/60 px-6 py-2 rounded-2xl border-2 border-red-400">タイムオーバー！</p>
+        </div>
+        
+        <!-- ステージクリアオーバーレイ -->
+        <div id="stage-clear-screen" class="hidden absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-30 pointer-events-none">
+            <p id="stage-clear-text" class="text-5xl md:text-7xl font-black text-yellow-300 stage-clear text-center px-4" style="text-shadow: 3px 3px 0 #d97706, 6px 6px 0 rgba(0,0,0,0.4);"></p>
+        </div>
+
+        <!-- スタート画面オーバーレイ -->
+        <div id="start-screen" class="absolute inset-0 bg-amber-100/95 flex flex-col items-center justify-center z-10 p-4 overflow-hidden">
+             <button id="mute-button-start" class="absolute top-4 left-4 text-3xl bg-white/80 p-2 rounded-full shadow hover:scale-105 transition-transform">🔊</button>
+             <div class="text-center max-w-lg w-full bg-white/80 backdrop-blur-sm p-6 md:p-8 rounded-3xl shadow-xl border-4 border-amber-300">
+                 <h2 class="text-5xl md:text-6xl font-extrabold text-orange-600 text-shadow mb-3" style="font-family: 'Yusei Magic', sans-serif;">漢字トロッコ</h2>
+                 <p class="text-xl md:text-2xl mb-1 text-amber-900 font-bold" style="font-family: 'Yusei Magic', sans-serif;">正しい読みはどっち？</p>
+                 <p class="text-3xl md:text-4xl mb-6 text-orange-700 font-extrabold" style="font-family: 'Yusei Magic', sans-serif;">６年生</p>
+                 
+                 <div class="flex flex-col sm:flex-row items-center justify-center gap-2 mb-6">
+                    <label for="name-input" class="text-lg text-amber-900 font-bold">名前：</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="name-input" maxlength="12" placeholder="タップして入力" class="h-12 text-center text-xl font-bold rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 w-72 focus:outline-none focus:border-orange-500">
+                        <span class="text-lg text-amber-900 font-bold">さん</span>
+                    </div>
+                 </div>
+
+                 <button id="start-button" class="w-full py-4 bg-green-600 text-white rounded-2xl text-2xl font-black hover:bg-green-500 transition-all duration-200 shadow-lg border-b-4 border-green-800 active:scale-95">ゲーム開始！</button>
+                 <div class="mt-5 w-full text-center">
+                    <p class="text-base md:text-lg font-black text-amber-900 leading-relaxed">
+                        <span>⌨️ キーボードの</span>
+                        <span class="inline-flex items-center justify-center px-2.5 py-0.5 bg-blue-600 text-white rounded-lg border-b-2 border-blue-800 shadow-sm text-base md:text-lg">←</span>
+                        <span class="inline-flex items-center justify-center px-2.5 py-0.5 bg-red-600 text-white rounded-lg border-b-2 border-red-800 shadow-sm text-base md:text-lg">→</span>
+                        <span>キーでも</span><br>
+                        <span>選べます。</span>
+                    </p>
+                 </div>
+             </div>
+
+             <!-- 画面隅の左右配置切り替えボタン（パネル表示時に反対側の隅に表示） -->
+             <button id="keypad-side-toggle" type="button" class="hidden fixed bottom-3 left-3 z-50 px-3.5 py-2.5 bg-amber-200 hover:bg-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm rounded-2xl shadow-xl border-2 border-amber-400 border-b-4 active:scale-95 transition-all">
+                 ◀ 文字パネルを左へ
+             </button>
+
+             <!-- iOS風フリック＆トグル文字入力パネル（スタート画面と同じかわいい配色） -->
+             <div id="ios-keypad" class="hidden fixed bottom-3 right-3 z-50 w-[300px] sm:w-[325px] bg-amber-100/95 backdrop-blur-md p-2.5 rounded-3xl shadow-2xl border-4 border-amber-300 select-none">
+                 <!-- ガイド＆全消クリアバー -->
+                 <div class="flex items-center justify-between mb-2 px-1">
+                     <span id="keypad-mode-badge" class="text-xs font-extrabold text-orange-700 bg-white px-2.5 py-0.5 rounded-full border-2 border-amber-300 shadow-sm">ひらがな</span>
+                     <span id="flick-preview" class="hidden"></span>
+                     <button type="button" id="key-clear" class="px-3 py-1 bg-green-600 hover:bg-green-500 active:scale-95 text-white text-xs font-black rounded-full border-2 border-green-700 shadow-sm">全消しクリア</button>
+                 </div>
+
+                 <!-- 4列グリッド（左3列：12キー、右1列：機能キー） -->
+                 <div class="grid grid-cols-4 gap-1.5">
+                     <!-- 1行目 -->
+                     <button type="button" data-key="0" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">あ</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">いうえお</span>
+                     </button>
+                     <button type="button" data-key="1" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">か</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">きくけこ</span>
+                     </button>
+                     <button type="button" data-key="2" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">さ</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">しすせそ</span>
+                     </button>
+                     <button type="button" id="key-backspace" class="h-12 bg-orange-200 hover:bg-orange-300 active:scale-95 text-orange-950 rounded-xl border-2 border-orange-300 border-b-4 flex flex-col items-center justify-center font-black shadow-sm">
+                         <span class="text-sm leading-none">⌫</span>
+                         <span class="text-[9px] font-bold leading-none mt-0.5">1字消し</span>
+                     </button>
+
+                     <!-- 2行目 -->
+                     <button type="button" data-key="3" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">た</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">ちつてと</span>
+                     </button>
+                     <button type="button" data-key="4" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">な</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">にぬねの</span>
+                     </button>
+                     <button type="button" data-key="5" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">は</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">ひふへほ</span>
+                     </button>
+                     <button type="button" id="key-space" class="h-12 bg-amber-200 hover:bg-amber-300 active:scale-95 text-amber-900 rounded-xl border-2 border-amber-400 border-b-4 flex flex-col items-center justify-center font-black shadow-sm">
+                         <span class="text-xs leading-none">空白</span>
+                         <span class="text-[9px] font-bold leading-none mt-0.5">スペース</span>
+                     </button>
+
+                     <!-- 3行目 -->
+                     <button type="button" data-key="6" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">ま</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">みむめも</span>
+                     </button>
+                     <button type="button" data-key="7" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">や</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">「ゆ」よ</span>
+                     </button>
+                     <button type="button" data-key="8" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">ら</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">りるれろ</span>
+                     </button>
+                     <button type="button" id="key-done" class="row-span-2 h-full bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-amber-950 rounded-xl border-2 border-yellow-500 border-b-4 flex flex-col items-center justify-center font-black shadow-sm">
+                         <span class="text-sm leading-none">完了</span>
+                         <span class="text-[10px] font-bold leading-none mt-1">閉じる</span>
+                     </button>
+
+                     <!-- 4行目（「ま」の下＝左下に「゛゜小」、右下に「カナ」を配置） -->
+                     <button type="button" id="key-dakuten" class="h-12 bg-amber-200 hover:bg-amber-300 active:scale-95 text-amber-900 rounded-xl border-2 border-amber-400 border-b-4 flex flex-col items-center justify-center font-black shadow-sm">
+                         <span class="text-sm leading-none">゛゜小</span>
+                         <span class="text-[9px] font-bold text-orange-800 leading-none mt-0.5">変換</span>
+                     </button>
+                     <button type="button" data-key="9" class="flick-key h-12 bg-white hover:bg-amber-50 active:bg-amber-200 rounded-xl border-2 border-amber-300 border-b-4 flex flex-col items-center justify-center shadow-sm">
+                         <span class="main-char text-base font-black text-amber-900 leading-none">わ</span>
+                         <span class="sub-chars text-[9px] font-bold text-orange-600 leading-none mt-0.5">をんー</span>
+                     </button>
+                     <button type="button" id="key-kana-toggle" class="h-12 bg-orange-200 hover:bg-orange-300 active:scale-95 text-orange-950 rounded-xl border-2 border-orange-300 border-b-4 flex flex-col items-center justify-center font-black shadow-sm">
+                         <span id="kana-toggle-label" class="text-sm leading-none">カナ</span>
+                         <span class="text-[9px] font-bold text-orange-800 leading-none mt-0.5">文字切替</span>
+                     </button>
+                 </div>
+             </div>
+        </div>
+        
+        <!-- 誤答落下アニメーション画面（トロッコのみ表示・水中にゆっくり沈む） -->
+        <div id="fall-screen" class="hidden absolute inset-0 z-20 overflow-hidden">
+            <div id="fall-trolley" class="absolute left-1/2 -translate-x-1/2 top-[-120px] text-8xl drop-shadow-2xl">
+                🚃
+            </div>
+            <div id="splash" class="hidden absolute text-8xl md:text-9xl" style="left: 50%; top: 72%;">💦</div>
+        </div>
+
+        <!-- 終了（ゲームオーバー）画面オーバーレイ -->
+        <div id="end-screen" class="hidden absolute inset-0 bg-black/75 flex flex-col items-center justify-center z-30 p-4 overflow-hidden">
+             <div class="relative z-10 flex flex-col items-center max-w-2xl w-full bg-gray-900/80 backdrop-blur-md p-6 md:p-8 rounded-3xl border-2 border-white/20 shadow-2xl">
+                 <h2 id="end-message" class="text-4xl sm:text-5xl md:text-6xl font-extrabold mb-4 text-shadow text-red-500 tracking-wider text-center whitespace-nowrap"></h2>
+                 
+                 <div class="flex flex-col items-center justify-center gap-1 mb-4">
+                    <p id="player-name-display" class="text-3xl font-bold text-white"></p>
+                    <div id="datetime-display" class="text-xs text-gray-400"></div>
+                 </div>
+                 
+                 <div class="flex items-center justify-center gap-3 mb-6 bg-white/10 px-6 py-3 rounded-2xl">
+                    <p id="final-score" class="text-2xl md:text-3xl font-black text-yellow-300"></p>
+                    <button id="screenshot-button" title="結果を画像で保存" class="text-2xl p-2 rounded-full bg-white/20 hover:bg-white/30 active:scale-90 transition-all">📸</button>
+                 </div>
+                 
+                 <div id="toast-msg" class="hidden text-sm text-green-400 font-bold mb-4">スクリーンショットを保存しました！</div>
+
+                 <div id="gameover-buttons" class="flex flex-col gap-3 w-full max-w-md">
+                    <button id="restart-button" class="w-full py-3 px-6 bg-green-600 text-white rounded-full text-lg sm:text-xl font-black hover:bg-green-500 transition-all duration-200 shadow-lg border-b-4 border-green-800 active:scale-95 whitespace-nowrap"></button>
+                    <button id="quit-button" class="w-full py-3 px-6 bg-amber-100 text-amber-900 rounded-full text-xl font-bold hover:bg-amber-200 transition-all duration-200 shadow-lg border-b-4 border-amber-300 active:scale-95">やめとく</button>
+                 </div>
+             </div>
+             <div id="survivors" class="absolute top-0 left-0 w-full h-full pointer-events-none z-20"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const startScreen = document.getElementById('start-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const quitButton = document.getElementById('quit-button');
+        const kanjiDisplay = document.getElementById('kanji-display');
+        const choiceAButton = document.getElementById('choice-a');
+        const choiceBButton = document.getElementById('choice-b');
+        const choiceAText = document.getElementById('choice-a-text');
+        const choiceBText = document.getElementById('choice-b-text');
+        const endMessage = document.getElementById('end-message');
+        const finalScore = document.getElementById('final-score');
+        const canvas = document.getElementById('gameCanvas');
+        const correctFeedback = document.getElementById('correct-feedback');
+        const correctFeedbackText = document.getElementById('correct-feedback-text');
+        const monkeyRewardBadge = document.getElementById('monkey-reward-badge');
+        const bonusFeedback = document.getElementById('bonus-feedback');
+        const bonusFeedbackText = document.getElementById('bonus-feedback-text');
+        const explosionFeedback = document.getElementById('explosion-feedback');
+        const moneyDisplay = document.getElementById('money-display');
+        const walletBreakdown = document.getElementById('wallet-breakdown');
+        const stageDisplay = document.getElementById('stage-display');
+        const gameUi = document.getElementById('game-ui');
+        const muteButton = document.getElementById('mute-button');
+        const muteButtonStart = document.getElementById('mute-button-start');
+        const timerDisplay = document.getElementById('timer');
+        const survivorsContainer = document.getElementById('survivors');
+        const fallScreen = document.getElementById('fall-screen');
+        const fallTrolley = document.getElementById('fall-trolley');
+        const splash = document.getElementById('splash');
+        const stageClearScreen = document.getElementById('stage-clear-screen');
+        const stageClearText = document.getElementById('stage-clear-text');
+        const screenshotButton = document.getElementById('screenshot-button');
+        const nameInput = document.getElementById('name-input');
+        const playerNameDisplay = document.getElementById('player-name-display');
+        const datetimeDisplay = document.getElementById('datetime-display');
+        const toastMsg = document.getElementById('toast-msg');
+
+        // --- iOS風文字パネル Elements ---
+        const iosKeypad = document.getElementById('ios-keypad');
+        const keypadSideToggle = document.getElementById('keypad-side-toggle');
+        const keypadModeBadge = document.getElementById('keypad-mode-badge');
+        const flickPreview = document.getElementById('flick-preview');
+        const keyKanaToggle = document.getElementById('key-kana-toggle');
+        const kanaToggleLabel = document.getElementById('kana-toggle-label');
+        const keyDakuten = document.getElementById('key-dakuten');
+        const keyBackspace = document.getElementById('key-backspace');
+        const keySpace = document.getElementById('key-space');
+        const keyClear = document.getElementById('key-clear');
+        const keyDone = document.getElementById('key-done');
+
+        // --- iOS風フリック＆トグル入力ロジック ---
+        const KEY_DEFS = [
+            { hira: ['あ', 'い', 'う', 'え', 'お'], kata: ['ア', 'イ', 'ウ', 'エ', 'オ'], subHira: 'いうえお', subKata: 'イウエオ' },
+            { hira: ['か', 'き', 'く', 'け', 'こ'], kata: ['カ', 'キ', 'ク', 'ケ', 'コ'], subHira: 'きくけこ', subKata: 'キクケコ' },
+            { hira: ['さ', 'し', 'す', 'せ', 'そ'], kata: ['サ', 'シ', 'ス', 'セ', 'ソ'], subHira: 'しすせそ', subKata: 'シスセソ' },
+            { hira: ['た', 'ち', 'つ', 'て', 'と'], kata: ['タ', 'チ', 'ツ', 'テ', 'ト'], subHira: 'ちつてと', subKata: 'チツテト' },
+            { hira: ['な', 'に', 'ぬ', 'ね', 'の'], kata: ['ナ', 'ニ', 'ヌ', 'ネ', 'ノ'], subHira: 'にぬねの', subKata: 'ニヌネノ' },
+            { hira: ['は', 'ひ', 'ふ', 'へ', 'ほ'], kata: ['ハ', 'ヒ', 'フ', 'ヘ', 'ホ'], subHira: 'ひふへほ', subKata: 'ヒフヘホ' },
+            { hira: ['ま', 'み', 'む', 'め', 'も'], kata: ['マ', 'ミ', 'ム', 'メ', 'モ'], subHira: 'みむめも', subKata: 'ミムメモ' },
+            { hira: ['や', '「', 'ゆ', '」', 'よ'], kata: ['ヤ', '「', 'ユ', '」', 'ヨ'], subHira: '「ゆ」よ', subKata: '「ユ」ヨ' },
+            { hira: ['ら', 'り', 'る', 'れ', 'ろ'], kata: ['ラ', 'リ', 'ル', 'レ', 'ロ'], subHira: 'りるれろ', subKata: 'リルレロ' },
+            { hira: ['わ', 'を', 'ん', 'ー', '！'], kata: ['ワ', 'ヲ', 'ン', 'ー', '！'], subHira: 'をんー', subKata: 'ヲンー' }
+        ];
+
+        const DAKUTEN_CYCLE = {
+            'か':'が','が':'か','き':'ぎ','ぎ':'き','く':'ぐ','ぐ':'く','け':'げ','げ':'け','こ':'ご','ご':'こ',
+            'さ':'ざ','ざ':'さ','し':'じ','じ':'し','す':'ず','ず':'す','せ':'ぜ','ぜ':'せ','そ':'ぞ','ぞ':'そ',
+            'た':'だ','だ':'た','ち':'ぢ','ぢ':'ち','つ':'っ','っ':'づ','づ':'つ','て':'で','で':'て','と':'ど','ど':'と',
+            'は':'ば','ば':'ぱ','ぱ':'は','ひ':'び','び':'ぴ','ぴ':'ひ','ふ':'ぶ','ぶ':'ぷ','ぷ':'ふ','へ':'べ','べ':'ぺ','ぺ':'へ','ほ':'ぼ','ぼ':'ぽ','ぽ':'ほ',
+            'あ':'ぁ','ぁ':'あ','い':'ぃ','ぃ':'い','う':'ぅ','ぅ':'ゔ','ゔ':'う','え':'ぇ','ぇ':'え','お':'ぉ','ぉ':'お',
+            'や':'ゃ','ゃ':'や','ゆ':'ゅ','ゅ':'ゆ','よ':'ょ','ょ':'よ','わ':'ゎ','ゎ':'わ',
+            'カ':'ガ','ガ':'カ','キ':'ギ','ギ':'キ','ク':'グ','グ':'ク','ケ':'ゲ','ゲ':'ケ','コ':'ゴ','ゴ':'コ',
+            'サ':'ザ','ザ':'サ','シ':'ジ','ジ':'シ','ス':'ズ','ズ':'ス','セ':'ゼ','ゼ':'セ','ソ':'ゾ','ゾ':'ソ',
+            'タ':'ダ','ダ':'タ','チ':'ヂ','ヂ':'チ','ツ':'ッ','ッ':'ヅ','ヅ':'ツ','テ':'デ','デ':'テ','ト':'ド','ド':'ト',
+            'ハ':'バ','バ':'パ','パ':'ハ','ヒ':'ビ','ビ':'ピ','ピ':'ヒ','フ':'ブ','ブ':'プ','プ':'フ','ヘ':'ベ','ベ':'ペ','ペ':'ヘ','ホ':'ボ','ボ':'ポ','ポ':'ホ',
+            'ア':'ァ','ァ':'ア','イ':'ィ','ィ':'イ','ウ':'ゥ','ゥ':'ヴ','ヴ':'ウ','エ':'ェ','ェ':'エ','オ':'ォ','ォ':'オ',
+            'ヤ':'ャ','ャ':'ヤ','ユ':'ュ','ュ':'ユ','ヨ':'ョ','ョ':'ヨ','ワ':'ヮ','ヮ':'ワ'
+        };
+
+        let keypadMode = 'hira'; // 'hira' or 'kata'
+        let keypadSide = 'right'; // 'right' or 'left'
+        let lastToggleKey = -1;
+        let lastToggleIndex = 0;
+        let lastToggleTime = 0;
+
+        function updateKeypadLabels() {
+            const flickButtons = iosKeypad.querySelectorAll('.flick-key');
+            flickButtons.forEach(btn => {
+                const idx = parseInt(btn.dataset.key, 10);
+                const def = KEY_DEFS[idx];
+                const mainSpan = btn.querySelector('.main-char');
+                const subSpan = btn.querySelector('.sub-chars');
+                if (keypadMode === 'hira') {
+                    mainSpan.textContent = def.hira[0];
+                    subSpan.textContent = def.subHira;
+                } else {
+                    mainSpan.textContent = def.kata[0];
+                    subSpan.textContent = def.subKata;
+                }
+            });
+            keypadModeBadge.textContent = keypadMode === 'hira' ? 'ひらがな' : 'カタカナ';
+            kanaToggleLabel.textContent = keypadMode === 'hira' ? 'カナ' : 'かな';
+        }
+
+        function setKeypadSide(side) {
+            keypadSide = side;
+            if (side === 'right') {
+                iosKeypad.classList.remove('left-3');
+                iosKeypad.classList.add('right-3');
+                keypadSideToggle.classList.remove('right-3');
+                keypadSideToggle.classList.add('left-3');
+                keypadSideToggle.textContent = '◀ 文字パネルを左へ';
+            } else {
+                iosKeypad.classList.remove('right-3');
+                iosKeypad.classList.add('left-3');
+                keypadSideToggle.classList.remove('left-3');
+                keypadSideToggle.classList.add('right-3');
+                keypadSideToggle.textContent = '▶ 文字パネルを右へ';
+            }
+        }
+
+        function showKeypad() {
+            updateKeypadLabels();
+            setKeypadSide(keypadSide);
+            iosKeypad.classList.remove('hidden');
+            keypadSideToggle.classList.remove('hidden');
+        }
+
+        function hideKeypad() {
+            iosKeypad.classList.add('hidden');
+            keypadSideToggle.classList.add('hidden');
+            lastToggleKey = -1;
+        }
+
+        function insertTextToName(char, replaceLast = false) {
+            const maxLen = parseInt(nameInput.getAttribute('maxlength') || '12', 10);
+            let val = nameInput.value;
+            if (replaceLast && val.length > 0) {
+                val = val.slice(0, -1) + char;
+            } else if (val.length < maxLen) {
+                val = val + char;
+            }
+            nameInput.value = val;
+        }
+
+        nameInput.addEventListener('focus', showKeypad);
+        nameInput.addEventListener('click', showKeypad);
+
+        keypadSideToggle.addEventListener('click', () => {
+            setKeypadSide(keypadSide === 'right' ? 'left' : 'right');
+        });
+
+        keyKanaToggle.addEventListener('click', () => {
+            keypadMode = keypadMode === 'hira' ? 'kata' : 'hira';
+            lastToggleKey = -1;
+            updateKeypadLabels();
+            flickPreview.textContent = keypadMode === 'hira' ? 'ひらがな' : 'カタカナ';
+        });
+
+        keyDakuten.addEventListener('click', () => {
+            const val = nameInput.value;
+            if (!val) return;
+            const lastChar = val.slice(-1);
+            const nextChar = DAKUTEN_CYCLE[lastChar];
+            if (nextChar) {
+                nameInput.value = val.slice(0, -1) + nextChar;
+                flickPreview.textContent = `変換: ${nextChar}`;
+                lastToggleKey = -1;
+            }
+        });
+
+        keyBackspace.addEventListener('click', () => {
+            if (nameInput.value.length > 0) {
+                nameInput.value = nameInput.value.slice(0, -1);
+            }
+            lastToggleKey = -1;
+            flickPreview.textContent = '1字削除';
+        });
+
+        keySpace.addEventListener('click', () => {
+            insertTextToName('　', false);
+            lastToggleKey = -1;
+            flickPreview.textContent = '空白';
+        });
+
+        keyClear.addEventListener('click', () => {
+            nameInput.value = '';
+            lastToggleKey = -1;
+            flickPreview.textContent = '全消去';
+        });
+
+        keyDone.addEventListener('click', () => {
+            hideKeypad();
+        });
+
+        // フリック＆トグルイベント設定
+        iosKeypad.querySelectorAll('.flick-key').forEach(btn => {
+            const keyIdx = parseInt(btn.dataset.key, 10);
+            let startX = 0;
+            let startY = 0;
+            let isPointerDown = false;
+
+            const getDirIndex = (dx, dy) => {
+                const dist = Math.hypot(dx, dy);
+                if (dist < 18) return 0; // 中央（タップ）
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    return dx < 0 ? 1 : 3; // 左:1, 右:3
+                } else {
+                    return dy < 0 ? 2 : 4; // 上:2, 下:4
+                }
+            };
+
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                isPointerDown = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                btn.setPointerCapture(e.pointerId);
+                const chars = KEY_DEFS[keyIdx][keypadMode];
+                flickPreview.textContent = chars[0];
+            });
+
+            btn.addEventListener('pointermove', (e) => {
+                if (!isPointerDown) return;
+                const dirIdx = getDirIndex(e.clientX - startX, e.clientY - startY);
+                const chars = KEY_DEFS[keyIdx][keypadMode];
+                flickPreview.textContent = chars[dirIdx];
+            });
+
+            btn.addEventListener('pointerup', (e) => {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                const dirIdx = getDirIndex(dx, dy);
+                const chars = KEY_DEFS[keyIdx][keypadMode];
+                const now = Date.now();
+
+                if (dirIdx === 0) {
+                    // タップ（トグル入力：1.1秒以内に同じキーを連続タップで文字送り）
+                    if (lastToggleKey === keyIdx && (now - lastToggleTime) < 1100 && nameInput.value.length > 0) {
+                        lastToggleIndex = (lastToggleIndex + 1) % chars.length;
+                        const ch = chars[lastToggleIndex];
+                        insertTextToName(ch, true);
+                        flickPreview.textContent = ch;
+                    } else {
+                        lastToggleKey = keyIdx;
+                        lastToggleIndex = 0;
+                        const ch = chars[0];
+                        insertTextToName(ch, false);
+                        flickPreview.textContent = ch;
+                    }
+                    lastToggleTime = now;
+                } else {
+                    // フリック入力（上下左右それぞれの文字を確定入力）
+                    const ch = chars[dirIdx];
+                    insertTextToName(ch, false);
+                    flickPreview.textContent = ch;
+                    lastToggleKey = -1;
+                }
+            });
+
+            btn.addEventListener('pointercancel', () => {
+                isPointerDown = false;
+            });
+        });
+
+        // --- Game Data (Grade 6 Kanji) ---
+        const rawQuestions = [
+            { kanji: '憲法', correct: 'けんぽう', incorrect: 'けんほう' }, { kanji: '義務', correct: 'ぎむ', incorrect: 'きむ' },
+            { kanji: '革新', correct: 'かくしん', incorrect: 'かくじん' }, { kanji: '改革', correct: 'かいかく', incorrect: 'かいがく' },
+            { kanji: '誠実', correct: 'せいじつ', incorrect: 'せじつ' }, { kanji: '幕府', correct: 'ばくふ', incorrect: 'ぱくふ' },
+            { kanji: '創立', correct: 'そうりつ', incorrect: 'ぞうりつ' }, { kanji: '閉鎖', correct: 'へいさ', incorrect: 'へいざ' },
+            { kanji: '穀物', correct: 'こくもつ', incorrect: 'こくもの' }, { kanji: '宗派', correct: 'しゅうは', incorrect: 'しゅうぱ' },
+            { kanji: '供給', correct: 'きょうきゅう', incorrect: 'きょきゅう' }, { kanji: '俳優', correct: 'はいゆう', incorrect: 'ぱいゆう' },
+            { kanji: '樹木', correct: 'じゅもく', incorrect: 'しゅもく' }, { kanji: '遺産', correct: 'いさん', incorrect: 'いざん' },
+            { kanji: '推薦', correct: 'すいせん', incorrect: 'すいぜん' }, { kanji: '系統', correct: 'けいとう', incorrect: 'けと' },
+            { kanji: '忠誠', correct: 'ちゅうせい', incorrect: 'ちゅうぜい' }, { kanji: '危機', correct: 'きき', incorrect: 'きぎ' },
+            { kanji: '派兵', correct: 'はへい', incorrect: 'ぱへい' }, { kanji: '規模', correct: 'きぼ', incorrect: 'きぽ' },
+            { kanji: '純粋', correct: 'じゅんすい', incorrect: 'じゅんずい' }, { kanji: '骨格', correct: 'こっかく', incorrect: 'こつかく' },
+            { kanji: '沿岸', correct: 'えんがん', incorrect: 'えんかん' }, { kanji: '潮騒', correct: 'しおさい', incorrect: 'しおざい' },
+            { kanji: '批判', correct: 'ひはん', incorrect: 'ひばん' }, { kanji: '宝塚', correct: 'たからづか', incorrect: 'たからつか' },
+            { kanji: '預金', correct: 'よきん', incorrect: 'よぎん' }, { kanji: '皇室', correct: 'こうしつ', incorrect: 'こしつ' },
+            { kanji: '裁縫', correct: 'さいほう', incorrect: 'ざいほう' }, { kanji: '劇団', correct: 'げきだん', incorrect: 'げきたん' },
+            { kanji: '承諾', correct: 'しょうだく', incorrect: 'じょうだく' }, { kanji: '拝見', correct: 'はいけん', incorrect: 'ぱいけん' },
+            { kanji: '乱暴', correct: 'らんぼう', incorrect: 'らんぽう' }, { kanji: '染料', correct: 'せんりょう', incorrect: 'ぜんりょう' },
+            { kanji: '筋肉', correct: 'きんにく', incorrect: 'きんにぐ' }, { kanji: '革靴', correct: 'かわぐつ', incorrect: 'かわくつ' },
+            { kanji: '姿勢', correct: 'しせい', incorrect: 'しぜい' }, { kanji: '廊下', correct: 'ろうか', incorrect: 'ろか' },
+            { kanji: '座席', correct: 'ざせき', incorrect: 'させき' }, { kanji: '疲労', correct: 'ひろう', incorrect: 'ぴろう' },
+            { kanji: '恩恵', correct: 'おんけい', incorrect: 'おんげい' }, { kanji: '傷口', correct: 'きずぐち', incorrect: 'きずくち' },
+            { kanji: '腹痛', correct: 'ふくつう', incorrect: 'ぷくつう' }, { kanji: '脳裏', correct: 'のうり', incorrect: 'のり' },
+            { kanji: '臓器', correct: 'ぞうき', incorrect: 'そうき' }, { kanji: '胃腸', correct: 'いちょう', incorrect: 'いちょ' },
+            { kanji: '肩幅', correct: 'かたはば', incorrect: 'かたばば' }, { kanji: '背骨', correct: 'せぼね', incorrect: 'せほね' },
+            { kanji: '熟語', correct: 'じゅくご', incorrect: 'じくご' }, { kanji: '朗読', correct: 'ろうどく', incorrect: 'ろどく' },
+            { kanji: '砂漠', correct: 'さばく', incorrect: 'さはく' }, { kanji: '糖分', correct: 'とうぶん', incorrect: 'どうぶん' },
+            { kanji: '奮闘', correct: 'ふんとう', incorrect: 'ふんどう' }, { kanji: '縦横', correct: 'じゅうおう', incorrect: 'しゅうおう' },
+            { kanji: '縮小', correct: 'しゅくしょう', incorrect: 'しくしょう' }, { kanji: '展覧', correct: 'てんらん', incorrect: 'てんんん' },
+            { kanji: '郷土', correct: 'きょうど', incorrect: 'きょど' }, { kanji: '帰郷', correct: 'ききょう', incorrect: 'ききょ' },
+            { kanji: '警備', correct: 'けいび', incorrect: 'けいぴ' }, { kanji: '異議', correct: 'いぎ', incorrect: 'いき' },
+            { kanji: '署名', correct: 'しょめい', incorrect: 'ちょめい' }, { kanji: '部署', correct: 'ぶしょ', incorrect: 'ぷしょ' },
+            { kanji: '撮影', correct: 'さつえい', incorrect: 'さつえ' }, { kanji: '捕獲', correct: 'ほかく', incorrect: 'ほがく' },
+            { kanji: '紹介', correct: 'しょうかい', incorrect: 'しょかい' }, { kanji: '補足', correct: 'ほそく', incorrect: 'ほぞく' },
+            { kanji: '巻末', correct: 'かんまつ', incorrect: 'まきまつ' }, { kanji: '若者', correct: 'わかもの', incorrect: 'わがもの' },
+            { kanji: '処罰', correct: 'しょばつ', incorrect: 'しょはつ' }, { kanji: '脳髄', correct: 'のうずい', incorrect: 'のうすい' },
+            { kanji: '肺活量', correct: 'はいかつりょう', incorrect: 'ばいかつりょう' }, { kanji: '胆石', correct: 'たんせき', incorrect: 'だんせき' },
+            { kanji: '誠意', correct: 'せいい', incorrect: 'ぜいい' }, { kanji: '忠義', correct: 'ちゅうぎ', incorrect: 'ちゅぎ' },
+            { kanji: '疑念', correct: 'ぎねん', incorrect: 'きねん' }, { kanji: '片腕', correct: 'かたうで', incorrect: 'かたうて' },
+            { kanji: '洗濯', correct: 'せんたく', incorrect: 'せんなく' }, { kanji: '洗剤', correct: 'せんざい', incorrect: 'せんさい' },
+            { kanji: '卵黄', correct: 'らんおう', incorrect: 'れんおう' }, { kanji: '劇薬', correct: 'げきやく', incorrect: 'けきやく' },
+            { kanji: '軟派', correct: 'なんぱ', incorrect: 'なんは' }, { kanji: '硬派', correct: 'こうは', incorrect: 'こうぱ' },
+            { kanji: '桜前線', correct: 'さくらぜんせん', incorrect: 'さくらぜんぜん' }, { kanji: '梅雨', correct: 'つゆ', incorrect: 'づゆ' },
+            { kanji: '松竹梅', correct: 'しょうちくばい', incorrect: 'しょちくばい' }, { kanji: '杉並木', correct: 'すぎなみき', incorrect: 'すきなみき' },
+            { kanji: '裏庭', correct: 'うらにわ', incorrect: 'うらにば' }, { kanji: '寿命', correct: 'じゅみょう', incorrect: 'しゅみょう' },
+            { kanji: '冊子', correct: 'さっし', incorrect: 'さつし' }, { kanji: '城跡', correct: 'しろあと', incorrect: 'しろおと' },
+            { kanji: '灰皿', correct: 'はいざら', incorrect: 'はいさら' }, { kanji: '退屈', correct: 'たいくつ', incorrect: 'だいくつ' },
+            { kanji: '皇后', correct: 'こうごう', incorrect: 'こごう' }, { kanji: '聖域', correct: 'せいいき', incorrect: 'せいき' },
+            { kanji: '拝借', correct: 'はいしゃく', incorrect: 'はいじゃく' }, { kanji: '髪型', correct: 'かみがた', incorrect: 'かみかた' },
+            { kanji: '卒業証書', correct: 'そつぎょうしょうしょ', incorrect: 'そつぎょしょしょ' }, { kanji: '我慢', correct: 'がまん', incorrect: 'かまん' },
+            { kanji: '晩餐', correct: 'ばんさん', incorrect: 'ぱんさん' }, { kanji: '募集', correct: 'ぼしゅう', incorrect: 'ほしゅう' },
+            { kanji: '貴族', correct: 'きぞく', incorrect: 'きそく' }, { kanji: '専念', correct: 'せんねん', incorrect: 'ぜんねん' },
+            { kanji: '就職', correct: 'しゅうしょく', incorrect: 'しゅしょく' }, { kanji: '仁徳', correct: 'じんとく', incorrect: 'にんとく' },
+            { kanji: '依願', correct: 'いがん', incorrect: 'いげん' }, { kanji: '区域', correct: 'くいき', incorrect: 'くゆき' },
+            { kanji: '異変', correct: 'いへん', incorrect: 'いべん' }, { kanji: '警官', correct: 'けいかん', incorrect: 'けがん' },
+            { kanji: '宇宙', correct: 'うちゅう', incorrect: 'うじゅう' }, { kanji: '頻繁', correct: 'ひんぱん', incorrect: 'ひんはん' },
+            { kanji: '賛美', correct: 'さんび', incorrect: 'さんぴ' }, { kanji: '劇的', correct: 'げきてき', incorrect: 'けきてき' },
+            { kanji: '著書', correct: 'ちょしょ', incorrect: 'ぢょしょ' }, { kanji: '装飾', correct: 'そうしょく', incorrect: 'ぞうしょく' },
+            { kanji: '搭乗', correct: 'とうじょう', incorrect: 'どうじょう' }, { kanji: '郵送', correct: 'ゆうそう', incorrect: 'ゆそ' },
+            { kanji: '穴埋め', correct: 'あなうめ', incorrect: 'あなうむ' }, { kanji: '層', correct: 'そう', incorrect: 'ぞう' },
+            { kanji: '採算', correct: 'さいさん', incorrect: 'さいざん' }, { kanji: '拡大', correct: 'かくだい', incorrect: 'かくたい' },
+            { kanji: '縮尺', correct: 'しゅくしゃく', incorrect: 'しゅくじゃく' }, { kanji: '厳密', correct: 'げんみつ', incorrect: 'けんみつ' },
+            { kanji: '将来', correct: 'しょうらい', incorrect: 'しょらい' }, { kanji: '我々', correct: 'われわれ', incorrect: 'わねわれ' },
+            { kanji: '拝む', correct: 'おがむ', incorrect: 'おかむ' }, { kanji: '厳しい', correct: 'きびしい', incorrect: 'きぴしい' },
+            { kanji: '貴い', correct: 'とうとい', incorrect: 'とおとい' }, { kanji: '就く', correct: 'つく', incorrect: 'づく' },
+            { kanji: '捕らえる', correct: 'とらえる', incorrect: 'とらえろ' }, { kanji: '縮む', correct: 'ちぢむ', incorrect: 'ちじむ' },
+            { kanji: '熟す', correct: 'じゅくす', incorrect: 'じょくす' }, { kanji: '砂', correct: 'すな', incorrect: 'ずな' },
+            { kanji: '糖分', correct: 'とうぶん', incorrect: 'とうぷん' }, { kanji: '縦', correct: 'たて', incorrect: 'だて' },
+            { kanji: '処分', correct: 'しょぶん', incorrect: 'ちょぶん' }, { kanji: '肺', correct: 'はい', incorrect: 'ほい' },
+            { kanji: '肝', correct: 'きも', incorrect: 'ぎも' }, { kanji: '背比べ', correct: 'せいくらべ', incorrect: 'せくらべ' },
+            { kanji: '胃', correct: 'い', incorrect: 'ゆ' }, { kanji: '腸', correct: 'ちょう', incorrect: 'ちょ' },
+            { kanji: '心臓', correct: 'しんぞう', incorrect: 'しんそう' }, { kanji: '脳', correct: 'のう', incorrect: 'めう' },
+            { kanji: '腕', correct: 'うで', incorrect: 'うて' }, { kanji: '胸', correct: 'むね', incorrect: 'むれ' },
+            { kanji: '腰', correct: 'こし', incorrect: 'ごし' }, { kanji: '片', correct: 'かた', incorrect: 'がた' },
+            { kanji: '洗う', correct: 'あらう', incorrect: 'あらお' }, { kanji: '卵', correct: 'たまご', incorrect: 'だまご' },
+            { kanji: '劇', correct: 'げき', incorrect: 'けき' }, { kanji: '桜', correct: 'さくら', incorrect: 'ざくら' },
+            { kanji: '梅', correct: 'うめ', incorrect: 'おめ' }, { kanji: '松', correct: 'まつ', incorrect: 'まっ' },
+            { kanji: '杉', correct: 'すぎ', incorrect: 'すき' }, { kanji: '裏', correct: 'うら', incorrect: 'おら' },
+            { kanji: '寿', correct: 'ことぶき', incorrect: 'ことぷき' }, { kanji: '一冊', correct: 'いっさつ', incorrect: 'いちさつ' },
+            { kanji: '城', correct: 'しろ', incorrect: 'じろ' }, { kanji: '灰', correct: 'はい', incorrect: 'ばい' },
+            { kanji: '退く', correct: 'しりぞく', incorrect: 'しりそく' }, { kanji: '皇后', correct: 'こうごう', incorrect: 'ごうこう' },
+            { kanji: '后', correct: 'きさき', incorrect: 'きざき' }, { kanji: '聖者', correct: 'せいじゃ', incorrect: 'ぜいぢゃ' },
+            { kanji: '髪', correct: 'かみ', incorrect: 'がみ' }, { kanji: '証', correct: 'あかし', incorrect: 'あがし' },
+            { kanji: '吸う', correct: 'すう', incorrect: 'ずう' }, { kanji: '吹く', correct: 'ふく', incorrect: 'ぷく' },
+            { kanji: '呼ぶ', correct: 'よぶ', incorrect: 'よぷ' }, { kanji: '祝う', correct: 'いわう', incorrect: 'いあう' },
+            { kanji: '閉じる', correct: 'とじる', incorrect: 'どじる' }, { kanji: '幼い', correct: 'おさない', incorrect: 'おさな' },
+            { kanji: '隠す', correct: 'かくす', incorrect: 'かぐす' }, { kanji: '革', correct: 'かわ', incorrect: 'がわ' },
+            { kanji: '預ける', correct: 'あずける', incorrect: 'あづける' }, { kanji: '裁く', correct: 'さばく', incorrect: 'さぱく' },
+            { kanji: '承る', correct: 'うけたまわる', incorrect: 'うけたわまる' }, { kanji: '乱れる', correct: 'みだれる', incorrect: 'みたれる' },
+            { kanji: '染める', correct: 'そめる', incorrect: 'ぞめる' }, { kanji: '恩', correct: 'おん', incorrect: 'あん' },
+            { kanji: '傷', correct: 'きず', incorrect: 'きづ' }, { kanji: '腹', correct: 'はら', incorrect: 'ばら' },
+            { kanji: '朗らか', correct: 'ほがらか', incorrect: 'ほからか' }, { kanji: '対岸', correct: 'たいがん', incorrect: 'たいきし' },
+            { kanji: '起床', correct: 'きしょう', incorrect: 'おきしょう' }, { kanji: '学期', correct: 'がっき', incorrect: 'がくき' },
+            { kanji: '宮殿', correct: 'きゅうでん', incorrect: 'みやでん' }, { kanji: '去年', correct: 'きょねん', incorrect: 'さるねん' },
+            { kanji: '鉄橋', correct: 'てっきょう', incorrect: 'てつはし' }, { kanji: '挙手', correct: 'きょしゅ', incorrect: 'あげるて' },
+            { kanji: '薬局', correct: 'やっきょく', incorrect: 'くすりきょく' }, { kanji: '銀貨', correct: 'ぎんか', incorrect: 'きんか' },
+            { kanji: '区長', correct: 'くちょう', incorrect: 'くなが' }, { kanji: '苦痛', correct: 'くつう', incorrect: 'にがいた' },
+            { kanji: '道具', correct: 'どうぐ', incorrect: 'どおぐ' }, { kanji: '君主', correct: 'くんしゅ', incorrect: 'きみしゅ' },
+            { kanji: '係員', correct: 'かかりいん', incorrect: 'けいいん' }, { kanji: '血行', correct: 'けっこう', incorrect: 'ちこう' },
+            { kanji: '湖水', correct: 'こすい', incorrect: 'みずうみず' }, { kanji: '根元', correct: 'ねもと', incorrect: 'ねげん' },
+            { kanji: '祭壇', correct: 'さいだん', incorrect: 'まつだん' }, { kanji: '皿', correct: 'さら', incorrect: 'ざら' },
+            { kanji: '始発', correct: 'しはつ', incorrect: 'はじめはつ' }, { kanji: '歯医者', correct: 'はいしゃ', incorrect: 'しかいしゃ' },
+            { kanji: '詩集', correct: 'ししゅう', incorrect: 'うたしゅう' }, { kanji: '次第', correct: 'しだい', incorrect: 'つぎだい' },
+            { kanji: '持病', correct: 'じびょう', incorrect: 'もちびょう' }, { kanji: '式', correct: 'しき', incorrect: 'のり' },
+            { kanji: '酒場', correct: 'さかば', incorrect: 'さけば' }, { kanji: '最終', correct: 'さいしゅう', incorrect: 'さいしょう' },
+            { kanji: '住宅', correct: 'じゅうたく', incorrect: 'すみたく' }, { kanji: '宿命', correct: 'しゅくめい', incorrect: 'しゃくめい' },
+            { kanji: '暑い', correct: 'あつい', incorrect: 'しょい' }, { kanji: '商人', correct: 'しょうにん', incorrect: 'じょうにん' },
+            { kanji: '植木', correct: 'うえき', incorrect: 'しょくき' }, { kanji: '神話', correct: 'しんわ', incorrect: 'かみわ' },
+            { kanji: '世の中', correct: 'よのなか', incorrect: 'せのなか' }, { kanji: '息切れ', correct: 'いきぎれ', incorrect: 'そくぎれ' },
+            { kanji: '速力', correct: 'そくりょく', incorrect: 'はやぢから' }, { kanji: '息災', correct: 'そくさい', incorrect: 'いきさい' },
+            { kanji: '他国', correct: 'たこく', incorrect: 'ほかこく' }, { kanji: '待合室', correct: 'まちあいしつ', incorrect: 'たいごうしつ' },
+            { kanji: '炭火', correct: 'すみび', incorrect: 'たんか' }, { kanji: '談合', correct: 'だんごう', incorrect: 'だんあい' },
+            { kanji: '茶道', correct: 'さどう', incorrect: 'ちゃどう' }, { kanji: '着地', correct: 'ちゃくち', incorrect: 'ちゃくじ' },
+            { kanji: '注油', correct: 'ちゅうゆ', incorrect: 'じゅうゆ' }, { kanji: '追う', correct: 'おう', incorrect: 'あう' },
+            { kanji: '庭師', correct: 'にわし', incorrect: 'ていし' }, { kanji: '鉄板', correct: 'てっぱん', incorrect: 'てついた' },
+            { kanji: '転機', correct: 'てんき', incorrect: 'ころびき' }, { kanji: '都庁', correct: 'とちょう', incorrect: 'みやこちょう' },
+            { kanji: '投薬', correct: 'とうやく', incorrect: 'なげぐすり' }, { kanji: '登校', correct: 'とうこう', incorrect: 'のぼりこう' },
+            { kanji: '児童', correct: 'じどう', incorrect: 'わらべどう' }, { kanji: '農薬', correct: 'のうやく', incorrect: 'のうぐすり' },
+            { kanji: '波', correct: 'なみ', incorrect: 'はみ' }, { kanji: '倍率', correct: 'ばいりつ', incorrect: 'ばいそつ' },
+            { kanji: '発熱', correct: 'はつねつ', incorrect: 'ほつねつ' }, { kanji: '反省', correct: 'はんせい', incorrect: 'そりせい' },
+            { kanji: '板', correct: 'いた', incorrect: 'はん' }, { kanji: '皮膚', correct: 'ひふ', incorrect: 'かわふ' },
+            { kanji: '悲鳴', correct: 'ひめい', incorrect: 'かなしめい' }, { kanji: '美容', correct: 'びよう', incorrect: 'ぴよう' },
+            { kanji: '鼻血', correct: 'はなぢ', incorrect: 'はなじ' }, { kanji: '氷山', correct: 'ひょうざん', incorrect: 'こおりやま' },
+            { kanji: '品物', correct: 'しなもの', incorrect: 'ひんもの' }, { kanji: '平地', correct: 'へいち', incorrect: 'たいらち' },
+            { kanji: '返事', correct: 'へんじ', incorrect: 'へんぢ' }, { kanji: '歩道橋', correct: 'ほどうきょう', incorrect: 'あゆみはし' },
+            { kanji: '方法', correct: 'ほうほう', incorrect: 'かたほう' }, { kanji: '民', correct: 'たみ', incorrect: 'たむ' },
+            { kanji: '命日', correct: 'めいにち', incorrect: 'いのちび' }, { kanji: '面会', correct: 'めんかい', incorrect: 'おもてかい' },
+            { kanji: '問答', correct: 'もんどう', incorrect: 'といこたえ' }, { kanji: '薬草', correct: 'やくそう', incorrect: 'くすりぐさ' },
+            { kanji: '理由', correct: 'りゆう', incorrect: 'りよし' }, { kanji: '油絵', correct: 'あぶらえ', incorrect: 'ゆえ' },
+            { kanji: '遊園地', correct: 'ゆうえんち', incorrect: 'あそびえんち' }, { kanji: '予習', correct: 'よしゅう', incorrect: 'ふくしゅう' },
+            { kanji: '羊毛', correct: 'ようもう', incorrect: 'ひつじけ' }, { kanji: '洋食', correct: 'ようしょく', incorrect: 'ようしゅく' },
+            { kanji: '葉書', correct: 'はがき', incorrect: 'はかぎ' }, { kanji: '陽光', correct: 'ようこう', incorrect: 'ひびかり' },
+            { kanji: '様式', correct: 'ようしき', incorrect: 'さましき' }, { kanji: '落下', correct: 'らっか', incorrect: 'おちか' },
+            { kanji: '流行', correct: 'りゅうこう', incorrect: 'ながれこう' }, { kanji: '旅行', correct: 'りょこう', incorrect: 'たびゆき' },
+            { kanji: '両替', correct: 'りょうがえ', incorrect: 'りょうたい' }, { kanji: '緑地', correct: 'りょくち', incorrect: 'みどりち' },
+            { kanji: '礼服', correct: 'れいふく', incorrect: 'らいふく' }, { kanji: '行列', correct: 'ぎょうれつ', incorrect: 'ゆきれつ' },
+            { kanji: '和服', correct: 'わふく', incorrect: 'れふく' }, { kanji: '悪寒', correct: 'おかん', incorrect: 'あっかん' },
+            { kanji: '暗算', correct: 'あんざん', incorrect: 'やみざん' }, { kanji: '委員長', correct: 'いいんちょう', incorrect: 'いんちょう' },
+            { kanji: '飲み水', correct: 'のみみず', incorrect: 'のみすい' }, { kanji: '砂糖', correct: 'さとう', incorrect: 'すずき' },
+            { kanji: '暖かい', correct: 'あたたかい', incorrect: 'あったかい' }, { kanji: '若い', correct: 'わかい', incorrect: 'わがい' },
+            { kanji: '巻く', correct: 'まく', incorrect: 'くるくる' }, { kanji: '言い訳', correct: 'いいわけ', incorrect: 'するな' },
+            { kanji: '片すみ', correct: 'かたすみ', incorrect: 'へんすみ' }, { kanji: '処置', correct: 'しょち', incorrect: 'しよち' },
+            { kanji: '雑誌', correct: 'ざっし', incorrect: 'ざつし' }, { kanji: '歌詞', correct: 'かし', incorrect: 'かじ' },
+            { kanji: '滅亡', correct: 'めつぼう', incorrect: 'めっぽう' }, { kanji: '負担', correct: 'ふたん', incorrect: 'ふだん' },
+            { kanji: '価値', correct: 'かち', incorrect: 'かぢ' }, { kanji: '激しい', correct: 'はげしい', incorrect: 'はけしい' },
+            { kanji: '疑う', correct: 'うたがう', incorrect: 'うたかう' }, { kanji: '故障', correct: 'こしょう', incorrect: 'しお' },
+            { kanji: '俳句', correct: 'はいく', incorrect: 'ばいく' }, { kanji: '探す', correct: 'さがす', incorrect: 'さかす' },
+            { kanji: '沿う', correct: 'そう', incorrect: 'そお' }, { kanji: '届く', correct: 'とどく', incorrect: 'ととく' },
+            { kanji: '切り株', correct: 'きりかぶ', incorrect: 'きりかふ' }, { kanji: '看板', correct: 'かんばん', incorrect: 'かんぱん' },
+            { kanji: '星座', correct: 'せいざ', incorrect: 'ほしざ' }, { kanji: '盛り上げる', correct: 'もりあげる', incorrect: 'もりあける' },
+            { kanji: '発券', correct: 'はっけん', incorrect: 'はつけん' }, { kanji: '専門', correct: 'せんもん', incorrect: 'せもんん' },
+            { kanji: '玉座', correct: 'ぎょくざ', incorrect: 'おうざ' }, { kanji: '読本', correct: 'とくほん', incorrect: 'どくほん' },
+            { kanji: '模型', correct: 'もけい', incorrect: 'もけえ' }, { kanji: '単純', correct: 'たんじゅん', incorrect: 'たんしゅん' },
+            { kanji: '転勤', correct: 'てんきん', incorrect: 'でんきん' }, { kanji: '潮', correct: 'しお', incorrect: 'さとう' },
+            { kanji: '鉄骨', correct: 'てっこつ', incorrect: 'てつこつ' }, { kanji: '棒', correct: 'ぼう', incorrect: 'ぽう' },
+            { kanji: '穴', correct: 'あな', incorrect: 'あた' }, { kanji: '地層', correct: 'ちそう', incorrect: 'さそう' },
+            { kanji: '興奮', correct: 'こうふん', incorrect: 'こうぶん' }
+        ];
+
+        // 重複する漢字を除外し、全問題が一巡するまで同じ問題が出ないようにする
+        const uniqueQuestions = Array.from(
+            new Map(rawQuestions.map(q => [q.kanji, q])).values()
+        );
+
+        // --- Game State ---
+        const QUESTIONS_PER_STAGE = 10;
+        let money = 0;
+        let currentQuestion = null;
+        let shuffledQuestions = [];
+        let questionIndex = 0;
+        let stage = 1;
+        let isAnimating = false;
+        let gameState = 'start';
+        let audioCtx = null;
+        let bgmInterval = null;
+        let isMuted = false;
+        let timerId = null;
+        let timeLeft = 6;
+        let gameOverCount = 0; // ゲームオーバー回数（1回目は無料復活、2回目以降は1000円復活）
+        let playerName = '';
+        let pitfallAppearCount = 0; // 落とし穴出現回数（10回に1回モグラ出現）
+        let monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE); // 10問に1回ランダムに出現する問題番号
+        let monkeyOnCart = false;
+        let monkeyCorrectCount = 0;
+
+        // --- 3D Scene Variables ---
+        let scene, camera, renderer, cart, trackGroup, jungleGroup, cliffGroup, boy, girl;
+        let branchTrackGroup = null;
+        let explosionParticles = [];
+        let debrisList = [];
+        let pitfallGroup = null;
+        let moleGroup = null;
+        let moleBonusClaimed = false;
+        let treeMonkeyGroup = null;
+        let cartMonkeyGroup = null;
+        let jumpingMonkeyGroup = null;
+        let monkeyJumpAnim = null;
+        let choiceTimeoutIds = [];
+        const raycaster = new THREE.Raycaster();
+        const pointerVector = new THREE.Vector2();
+        const animationState = { targetX: 0, targetZ: 4, falling: false, exploded: false, speed: 0.35 };
+        let branchMotion = null;
+        let fallVelocity = { y: 0, rotX: 0, rotY: 0, rotZ: 0 };
+
+        function clearChoiceTimeouts() {
+            choiceTimeoutIds.forEach(id => clearTimeout(id));
+            choiceTimeoutIds = [];
+        }
+
+        // --- Audio System (Web Audio API) ---
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, vol = 0.15, delay = 0) {
+            if (isMuted || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playSound(name) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            switch (name) {
+                case 'correct':
+                    playTone(523.25, 'sine', 0.15, 0.2, 0);
+                    playTone(659.25, 'sine', 0.15, 0.2, 0.08);
+                    playTone(783.99, 'sine', 0.3, 0.25, 0.16);
+                    break;
+                case 'bonus':
+                    playTone(880, 'sine', 0.1, 0.2, 0);
+                    playTone(1174.66, 'sine', 0.12, 0.2, 0.07);
+                    playTone(1318.51, 'sine', 0.15, 0.2, 0.14);
+                    playTone(1760, 'sine', 0.3, 0.25, 0.21);
+                    break;
+                case 'jump':
+                    playTone(330, 'sine', 0.14, 0.22, 0);
+                    playTone(493.88, 'sine', 0.16, 0.22, 0.08);
+                    playTone(659.25, 'sine', 0.25, 0.24, 0.16);
+                    break;
+                case 'wrong': {
+                    // 落とし穴に落ちていく「ヒュ〜ン」という連続下降音
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(920, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 2.35);
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.24, now + 0.12);
+                    gain.gain.setValueAtTime(0.22, now + 1.8);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 2.42);
+                    break;
+                }
+                case 'splash': {
+                    // 水面に落ちる瞬間の「バチャン」という水しぶき効果音
+                    const now = audioCtx.currentTime;
+                    const bufferSize = Math.floor(audioCtx.sampleRate * 0.55);
+                    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+                    const whiteNoise = audioCtx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(650, now);
+                    filter.frequency.exponentialRampToValueAtTime(220, now + 0.5);
+                    filter.Q.value = 1.2;
+
+                    const noiseGain = audioCtx.createGain();
+                    noiseGain.gain.setValueAtTime(0.35, now);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(audioCtx.destination);
+                    whiteNoise.start(now);
+
+                    // 水の重みのある「バチャン」の低音アタック
+                    playTone(170, 'triangle', 0.22, 0.28, 0);
+                    playTone(95, 'sine', 0.35, 0.26, 0.04);
+                    break;
+                }
+                case 'explosion':
+                    for (let i = 0; i < 6; i++) {
+                        playTone(70 + Math.random() * 90, 'sawtooth', 0.65, 0.28, i * 0.04);
+                        playTone(45 + Math.random() * 50, 'square', 0.7, 0.22, i * 0.05);
+                    }
+                    break;
+                case 'stageClear':
+                    [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+                        playTone(f, 'triangle', 0.25, 0.2, idx * 0.12);
+                    });
+                    break;
+                case 'tick':
+                    playTone(880, 'sine', 0.05, 0.08, 0);
+                    break;
+            }
+        }
+
+        function startBGM() {
+            stopBGM();
+            if (isMuted) return;
+            const melody = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+            let step = 0;
+            bgmInterval = setInterval(() => {
+                if (isMuted || gameState !== 'playing') return;
+                playTone(melody[step % melody.length], 'triangle', 0.18, 0.05);
+                step++;
+            }, 300);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const icon = isMuted ? '🔇' : '🔊';
+            muteButton.textContent = icon;
+            muteButtonStart.textContent = icon;
+            if (isMuted) {
+                stopBGM();
+            } else if (gameState === 'playing') {
+                startBGM();
+            }
+        }
+
+        // --- 3D Scene Construction ---
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x7ec8e3);
+            scene.fog = new THREE.Fog(0x7ec8e3, 25, 130);
+
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 3.8, 7.5);
+            camera.lookAt(0, 1.5, -10);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // ライティング
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+            directionalLight.position.set(10, 20, 12);
+            scene.add(directionalLight);
+
+            createCart();
+            createTrack();
+            createJungle();
+            createCliff();
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function createCharacter(gender) {
+            const character = new THREE.Group();
+
+            // 胴体
+            const bodyGeo = new THREE.CylinderGeometry(0.28, 0.34, 0.75, 12);
+            const bodyMat = new THREE.MeshLambertMaterial({ color: gender === 'boy' ? 0x2563eb : 0xec4899 });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            bodyMesh.position.y = 0.6;
+            character.add(bodyMesh);
+
+            // 頭
+            const headGeo = new THREE.SphereGeometry(0.32, 16, 16);
+            const headMat = new THREE.MeshLambertMaterial({ color: 0xffdbac });
+            const headMesh = new THREE.Mesh(headGeo, headMat);
+            headMesh.position.y = 1.25;
+            character.add(headMesh);
+
+            // 髪の毛・帽子
+            const hairGeo = new THREE.SphereGeometry(0.34, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
+            const hairMat = new THREE.MeshLambertMaterial({ color: gender === 'boy' ? 0x1f2937 : 0x78350f });
+            const hairMesh = new THREE.Mesh(hairGeo, hairMat);
+            hairMesh.position.y = 1.28;
+            character.add(hairMesh);
+
+            if (gender === 'girl') {
+                // ツインテール
+                const tailGeo = new THREE.SphereGeometry(0.14, 10, 10);
+                const leftTail = new THREE.Mesh(tailGeo, hairMat);
+                leftTail.position.set(-0.34, 1.2, 0.05);
+                const rightTail = new THREE.Mesh(tailGeo, hairMat);
+                rightTail.position.set(0.34, 1.2, 0.05);
+                character.add(leftTail, rightTail);
+            }
+
+            return character;
+        }
+
+        function createCart() {
+            cart = new THREE.Group();
+
+            // トロッコ本体（木箱風）
+            const woodMat = new THREE.MeshLambertMaterial({ color: 0x8b4513 });
+            const trimMat = new THREE.MeshLambertMaterial({ color: 0x374151 });
+
+            const baseGeo = new THREE.BoxGeometry(2.1, 0.3, 2.8);
+            const baseMesh = new THREE.Mesh(baseGeo, woodMat);
+            baseMesh.position.y = 0.5;
+            cart.add(baseMesh);
+
+            const sideGeo = new THREE.BoxGeometry(0.15, 0.9, 2.8);
+            const leftWall = new THREE.Mesh(sideGeo, woodMat);
+            leftWall.position.set(-0.98, 1.0, 0);
+            const rightWall = new THREE.Mesh(sideGeo, woodMat);
+            rightWall.position.set(0.98, 1.0, 0);
+            cart.add(leftWall, rightWall);
+
+            const endGeo = new THREE.BoxGeometry(2.1, 0.9, 0.15);
+            const frontWall = new THREE.Mesh(endGeo, woodMat);
+            frontWall.position.set(0, 1.0, -1.33);
+            const backWall = new THREE.Mesh(endGeo, woodMat);
+            backWall.position.set(0, 1.0, 1.33);
+            cart.add(frontWall, backWall);
+
+            // 車輪（4つ）
+            const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.15, 16);
+            wheelGeo.rotateZ(Math.PI / 2);
+            const wheelPositions = [
+                [-1.05, 0.35, -0.85],
+                [1.05, 0.35, -0.85],
+                [-1.05, 0.35, 0.85],
+                [1.05, 0.35, 0.85]
+            ];
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, trimMat);
+                wheel.position.set(...pos);
+                cart.add(wheel);
+            });
+
+            // 搭乗キャラクター
+            boy = createCharacter('boy');
+            boy.position.set(-0.42, 0.45, 0.1);
+            girl = createCharacter('girl');
+            girl.position.set(0.42, 0.45, 0.1);
+            cart.add(boy, girl);
+
+            cart.position.set(0, 0, 4);
+            scene.add(cart);
+        }
+
+        function createTrack() {
+            trackGroup = new THREE.Group();
+            const railMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.7, roughness: 0.3 });
+            const tieMat = new THREE.MeshLambertMaterial({ color: 0x4b2e1b });
+
+            // 中央本線（手前〜奥まで1本の本線）
+            for (let z = 12; z >= -80; z -= 1.4) {
+                const tie = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.4), tieMat);
+                tie.position.set(0, 0.05, z);
+                trackGroup.add(tie);
+            }
+            const mainLeftRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 92), railMat);
+            mainLeftRail.position.set(-0.85, 0.16, -34);
+            const mainRightRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 92), railMat);
+            mainRightRail.position.set(0.85, 0.16, -34);
+            trackGroup.add(mainLeftRail, mainRightRail);
+
+            scene.add(trackGroup);
+        }
+
+        // 選択肢を選んだときに二股線路を生成（正解側は元の線路へ戻り、不正解側は途中で途切れて落とし穴へ繋がる）
+        function createBranchTracks(correctSide, pitfallZ) {
+            removeBranchTracks();
+            if (trackGroup) {
+                trackGroup.visible = false;
+            }
+            branchTrackGroup = new THREE.Group();
+            const railMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.7, roughness: 0.3 });
+            const tieMat = new THREE.MeshLambertMaterial({ color: 0x4b2e1b });
+
+            // 手前の導入レール（カメラ手前から分岐点まで）
+            const startZ = -3.0;
+            for (let z = 12; z >= startZ; z -= 1.4) {
+                const tie = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.4), tieMat);
+                tie.position.set(0, 0.05, z);
+                branchTrackGroup.add(tie);
+            }
+            const leadLen = 12 - startZ;
+            const leadMidZ = (12 + startZ) / 2;
+            [-0.85, 0.85].forEach(railOff => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, leadLen), railMat);
+                rail.position.set(railOff, 0.16, leadMidZ);
+                branchTrackGroup.add(rail);
+            });
+
+            const pitfallLocalZ = pitfallZ;
+            const returnEndZ = pitfallZ - 14.0;
+
+            [-1, 1].forEach(dir => {
+                const sideName = dir === -1 ? 'left' : 'right';
+                const isCorrectSide = (sideName === correctSide);
+                const endZ = isCorrectSide ? returnEndZ : (pitfallLocalZ + 1.8);
+                const totalLen = startZ - endZ;
+                const steps = Math.max(8, Math.floor(totalLen / 1.1));
+
+                let prevX = 0;
+                let prevZ = startZ;
+
+                for (let i = 1; i <= steps; i++) {
+                    const t = i / steps;
+                    const z = startZ - totalLen * t;
+                    let xOffset = 0;
+
+                    if (isCorrectSide) {
+                        // 正解側：外側に膨らんだあと元の線路（x=0）へ滑らかに合流して戻る
+                        xOffset = dir * 4.2 * Math.sin(t * Math.PI);
+                    } else {
+                        // 不正解側：二股に分かれて落とし穴の真上へ向かう
+                        xOffset = dir * 4.2 * Math.sin(t * (Math.PI / 2));
+                    }
+
+                    const tie = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.38), tieMat);
+                    tie.position.set(xOffset, 0.07, z);
+                    const angle = Math.atan2(xOffset - prevX, prevZ - z);
+                    tie.rotation.y = angle;
+                    branchTrackGroup.add(tie);
+
+                    const segLen = Math.hypot(xOffset - prevX, prevZ - z) + 0.18;
+                    const midX = (prevX + xOffset) / 2;
+                    const midZ = (prevZ + z) / 2;
+
+                    [-0.85, 0.85].forEach(railOff => {
+                        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, segLen), railMat);
+                        rail.position.set(midX + railOff * Math.cos(angle), 0.18, midZ - railOff * Math.sin(angle));
+                        rail.rotation.y = angle;
+                        branchTrackGroup.add(rail);
+                    });
+
+                    prevX = xOffset;
+                    prevZ = z;
+                }
+            });
+
+            // 正解側が合流した先の奥の直線レール
+            for (let z = returnEndZ - 1.4; z >= -90; z -= 1.4) {
+                const tie = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.4), tieMat);
+                tie.position.set(0, 0.05, z);
+                branchTrackGroup.add(tie);
+            }
+            const tailLen = returnEndZ - (-90);
+            const tailMidZ = (returnEndZ + (-90)) / 2;
+            [-0.85, 0.85].forEach(railOff => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, tailLen), railMat);
+                rail.position.set(railOff, 0.16, tailMidZ);
+                branchTrackGroup.add(rail);
+            });
+
+            scene.add(branchTrackGroup);
+        }
+
+        function removeBranchTracks() {
+            if (branchTrackGroup) {
+                scene.remove(branchTrackGroup);
+                branchTrackGroup = null;
+            }
+            if (trackGroup) {
+                trackGroup.visible = true;
+            }
+        }
+
+        function removePitfall() {
+            if (pitfallGroup) {
+                scene.remove(pitfallGroup);
+                pitfallGroup = null;
+            }
+            moleGroup = null;
+            moleBonusClaimed = false;
+        }
+
+        function createMonkeyMesh() {
+            const monkey = new THREE.Group();
+            const furMat = new THREE.MeshLambertMaterial({ color: 0x7c2d12 });
+            const faceMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+            // 胴体
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.7, 12), furMat);
+            body.position.y = 0.55;
+            monkey.add(body);
+
+            // 頭
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), furMat);
+            head.position.y = 1.15;
+            monkey.add(head);
+
+            // 顔パーツ
+            const face = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), faceMat);
+            face.position.set(0, 1.12, 0.14);
+            monkey.add(face);
+
+            // 耳
+            [-0.33, 0.33].forEach(ex => {
+                const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), faceMat);
+                ear.position.set(ex, 1.16, 0);
+                monkey.add(ear);
+            });
+
+            // 目
+            [-0.1, 0.1].forEach(ex => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+                eye.position.set(ex, 1.18, 0.35);
+                monkey.add(eye);
+            });
+
+            // しっぽ
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), furMat);
+            tail.position.set(0, 0.7, -0.35);
+            tail.rotation.x = -0.65;
+            monkey.add(tail);
+
+            return monkey;
+        }
+
+        function spawnTreeMonkey() {
+            removeTreeMonkey();
+            if (monkeyOnCart || jumpingMonkeyGroup) return;
+
+            const side = Math.random() < 0.5 ? -1 : 1;
+            treeMonkeyGroup = new THREE.Group();
+
+            // 猿が乗る岩を線路脇に配置
+            const rockMat = new THREE.MeshLambertMaterial({ color: 0x6b7280 });
+            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 0), rockMat);
+            rock.position.y = 1.2;
+            treeMonkeyGroup.add(rock);
+
+            const monkeyBody = createMonkeyMesh();
+            monkeyBody.name = 'monkeyBody';
+            monkeyBody.position.set(0, 2.55, 0.15);
+            monkeyBody.rotation.y = side === -1 ? 0.5 : -0.5;
+            treeMonkeyGroup.add(monkeyBody);
+
+            // イラストの周り2倍の範囲でタップ反応する透明ヒットボックス
+            const monkeyHitBox = new THREE.Mesh(
+                new THREE.SphereGeometry(2.3, 12, 12),
+                new THREE.MeshBasicMaterial({ visible: false })
+            );
+            monkeyHitBox.position.set(0, 3.1, 0.15);
+            treeMonkeyGroup.add(monkeyHitBox);
+
+            treeMonkeyGroup.position.set(side * 6.5, 0, -14);
+            scene.add(treeMonkeyGroup);
+        }
+
+        function removeTreeMonkey() {
+            if (treeMonkeyGroup) {
+                scene.remove(treeMonkeyGroup);
+                treeMonkeyGroup = null;
+            }
+        }
+
+        function attachMonkeyToCart() {
+            if (!cart || cartMonkeyGroup) return;
+            cartMonkeyGroup = createMonkeyMesh();
+            cartMonkeyGroup.scale.set(0.88, 0.88, 0.88);
+            cartMonkeyGroup.position.set(0, 0.55, -0.68);
+            cart.add(cartMonkeyGroup);
+        }
+
+        function detachMonkeyFromCart() {
+            if (cart && cartMonkeyGroup) {
+                cart.remove(cartMonkeyGroup);
+                cartMonkeyGroup = null;
+            }
+        }
+
+        function triggerMonkeyBoard(clientX, clientY) {
+            if (!treeMonkeyGroup || monkeyOnCart || jumpingMonkeyGroup) return;
+            const startWorld = new THREE.Vector3();
+            const monkeyBody = treeMonkeyGroup.getObjectByName('monkeyBody') || treeMonkeyGroup;
+            monkeyBody.getWorldPosition(startWorld);
+
+            removeTreeMonkey();
+            monkeyOnCart = true;
+            monkeyCorrectCount = 0;
+            playSound('bonus');
+
+            jumpingMonkeyGroup = createMonkeyMesh();
+            jumpingMonkeyGroup.position.copy(startWorld);
+            scene.add(jumpingMonkeyGroup);
+
+            monkeyJumpAnim = {
+                type: 'board',
+                startPos: startWorld.clone(),
+                progress: 0
+            };
+
+            bonusFeedbackText.textContent = '🐵 猿が乗った！賞金2倍！';
+            bonusFeedback.style.left = `${clientX}px`;
+            bonusFeedback.style.top = `${clientY}px`;
+            bonusFeedback.classList.remove('hidden', 'bonus-pop');
+            void bonusFeedback.offsetWidth;
+            bonusFeedback.classList.add('bonus-pop');
+            setTimeout(() => {
+                bonusFeedback.classList.add('hidden');
+            }, 1100);
+        }
+
+        function triggerMonkeyLeave(showToast = false, exitDirection = null) {
+            if (!monkeyOnCart && !cartMonkeyGroup) return;
+            const startWorld = new THREE.Vector3();
+            if (cartMonkeyGroup) {
+                cartMonkeyGroup.getWorldPosition(startWorld);
+            } else if (cart) {
+                cart.getWorldPosition(startWorld);
+                startWorld.y += 1.0;
+            }
+
+            detachMonkeyFromCart();
+            monkeyOnCart = false;
+            monkeyCorrectCount = 0;
+
+            if (jumpingMonkeyGroup) {
+                scene.remove(jumpingMonkeyGroup);
+            }
+            jumpingMonkeyGroup = createMonkeyMesh();
+            jumpingMonkeyGroup.position.copy(startWorld);
+            scene.add(jumpingMonkeyGroup);
+
+            const exitSide = exitDirection !== null ? exitDirection : (Math.random() < 0.5 ? -1 : 1);
+            const isDiagonalFront = exitDirection !== null;
+            monkeyJumpAnim = {
+                type: 'leave',
+                hops: isDiagonalFront ? 3 : 1,
+                speed: isDiagonalFront ? 0.028 : 0.045,
+                startPos: startWorld.clone(),
+                endPos: isDiagonalFront
+                    ? new THREE.Vector3(exitSide * 13.5, 0.4, startWorld.z + 4.8)
+                    : new THREE.Vector3(exitSide * 15, 0.8, startWorld.z - 4),
+                progress: 0
+            };
+
+            if (showToast) {
+                bonusFeedbackText.textContent = '🐵 5問達成！猿は森へ帰った！';
+                bonusFeedback.style.left = '50%';
+                bonusFeedback.style.top = '30%';
+                bonusFeedback.classList.remove('hidden', 'bonus-pop');
+                void bonusFeedback.offsetWidth;
+                bonusFeedback.classList.add('bonus-pop');
+                setTimeout(() => {
+                    bonusFeedback.classList.add('hidden');
+                }, 1100);
+            }
+        }
+
+        function createJungle() {
+            jungleGroup = new THREE.Group();
+            const groundGeo = new THREE.PlaneGeometry(240, 260);
+            groundGeo.rotateX(-Math.PI / 2);
+            const groundMat = new THREE.MeshLambertMaterial({ color: 0x3f7d20 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.position.set(0, -0.02, -60);
+            jungleGroup.add(ground);
+
+            const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+            const leafMat = new THREE.MeshLambertMaterial({ color: 0x1e5631 });
+
+            for (let z = 15; z >= -110; z -= 6) {
+                [-1, 1].forEach(side => {
+                    const x = side * (8 + Math.random() * 14);
+                    const tree = new THREE.Group();
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 4.5, 8), trunkMat);
+                    trunk.position.y = 2.25;
+                    const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.0, 8), leafMat);
+                    foliage1.position.y = 5.0;
+                    const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 8), leafMat);
+                    foliage2.position.y = 6.8;
+                    tree.add(trunk, foliage1, foliage2);
+                    tree.position.set(x, 0, z + (Math.random() - 0.5) * 2);
+                    jungleGroup.add(tree);
+                });
+            }
+            scene.add(jungleGroup);
+        }
+
+        function createCliff() {
+            cliffGroup = new THREE.Group();
+            const rockMat = new THREE.MeshLambertMaterial({ color: 0x6b7280 });
+            for (let z = 15; z >= -105; z -= 10) {
+                [-1, 1].forEach(side => {
+                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5 + Math.random() * 2, 0), rockMat);
+                    rock.position.set(side * (24 + Math.random() * 6), 1.5, z);
+                    cliffGroup.add(rock);
+                });
+            }
+            scene.add(cliffGroup);
+        }
+
+        // 落とし穴の生成（線路幅より広い凸凹した丸形 ＋ 10回に1回モグラ出現）
+        function spawnPitfall(wrongSide, pitfallZ) {
+            removePitfall();
+            pitfallAppearCount++;
+            pitfallGroup = new THREE.Group();
+
+            const xPos = wrongSide === 'left' ? -4.2 : 4.2;
+            const pitRadius = 2.4;
+
+            // 穴の黒い底面
+            const holeGeo = new THREE.CylinderGeometry(pitRadius, pitRadius * 0.9, 0.25, 24);
+            const holeMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+            const holeMesh = new THREE.Mesh(holeGeo, holeMat);
+            holeMesh.position.y = 0.08;
+            pitfallGroup.add(holeMesh);
+
+            // 穴の周囲の凸凹した土の縁
+            const rimMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+            const bumpCount = 16;
+            for (let i = 0; i < bumpCount; i++) {
+                const angle = (i / bumpCount) * Math.PI * 2;
+                const rOffset = pitRadius + (Math.sin(i * 3.7) * 0.22);
+                const bumpSize = 0.35 + (Math.cos(i * 2.3) * 0.12);
+                const bump = new THREE.Mesh(new THREE.DodecahedronGeometry(bumpSize, 0), rimMat);
+                bump.position.set(Math.cos(angle) * rOffset, 0.2, Math.sin(angle) * rOffset);
+                pitfallGroup.add(bump);
+            }
+
+            // 10回に1回、穴から上半身を出してひょこっと覗くモグラを配置
+            if (pitfallAppearCount % 10 === 0) {
+                moleGroup = new THREE.Group();
+                const furMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+                const snoutMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
+                const noseMat = new THREE.MeshLambertMaterial({ color: 0xec4899 });
+                const helmetMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+                // 上半身
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.1, 14), furMat);
+                torso.position.y = 0.55;
+                moleGroup.add(torso);
+
+                // 頭
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), furMat);
+                head.position.y = 1.2;
+                moleGroup.add(head);
+
+                // 口元とピンクの鼻
+                const snout = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), snoutMat);
+                snout.position.set(0, 1.12, 0.45);
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), noseMat);
+                nose.position.set(0, 1.2, 0.7);
+                moleGroup.add(snout, nose);
+
+                // 目
+                [-0.2, 0.2].forEach(ex => {
+                    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
+                    eye.position.set(ex, 1.32, 0.46);
+                    moleGroup.add(eye);
+                });
+
+                // 黄色いヘルメット
+                const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), helmetMat);
+                helmet.position.y = 1.28;
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.06, 16), helmetMat);
+                brim.position.set(0, 1.32, 0.08);
+                moleGroup.add(helmet, brim);
+
+                // イラストの周り2倍の範囲でタップ反応する透明ヒットボックス
+                const moleHitBox = new THREE.Mesh(
+                    new THREE.SphereGeometry(2.3, 12, 12),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                moleHitBox.position.set(0, 0.95, 0);
+                moleGroup.add(moleHitBox);
+
+                moleGroup.position.set(0, -1.2, 0);
+                moleGroup.userData = { targetY: 0.15 };
+                pitfallGroup.add(moleGroup);
+            }
+
+            pitfallGroup.position.set(xPos, 0, pitfallZ);
+            scene.add(pitfallGroup);
+        }
+
+        // タイムオーバー時のトロッコ爆破飛散演出
+        function explodeCart() {
+            clearExplosion();
+            animationState.exploded = true;
+            if (cart) {
+                cart.visible = false;
+            }
+
+            const origin = cart ? cart.position.clone() : new THREE.Vector3(0, 0.5, 4);
+            origin.y += 0.8;
+
+            const colors = [0x8b4513, 0x374151, 0x2563eb, 0xec4899, 0xd97706];
+            for (let i = 0; i < 24; i++) {
+                const geo = i % 4 === 0
+                    ? new THREE.CylinderGeometry(0.32, 0.32, 0.14, 12)
+                    : new THREE.BoxGeometry(0.35 + Math.random() * 0.45, 0.25 + Math.random() * 0.35, 0.35 + Math.random() * 0.45);
+                const mat = new THREE.MeshLambertMaterial({ color: colors[i % colors.length] });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(origin);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.14 + Math.random() * 0.26;
+                mesh.userData = {
+                    vx: Math.cos(angle) * speed,
+                    vy: 0.25 + Math.random() * 0.32,
+                    vz: Math.sin(angle) * speed,
+                    rx: (Math.random() - 0.5) * 0.3,
+                    ry: (Math.random() - 0.5) * 0.3,
+                    rz: (Math.random() - 0.5) * 0.3
+                };
+                scene.add(mesh);
+                debrisList.push(mesh);
+            }
+
+            const sparkColors = [0xfef08a, 0xf97316, 0xef4444];
+            for (let i = 0; i < 36; i++) {
+                const pGeo = new THREE.SphereGeometry(0.18 + Math.random() * 0.22, 8, 8);
+                const pMat = new THREE.MeshBasicMaterial({ color: sparkColors[i % sparkColors.length] });
+                const particle = new THREE.Mesh(pGeo, pMat);
+                particle.position.copy(origin);
+
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI;
+                const pSpeed = 0.18 + Math.random() * 0.35;
+                particle.userData = {
+                    vx: Math.sin(phi) * Math.cos(theta) * pSpeed,
+                    vy: Math.abs(Math.cos(phi)) * pSpeed + 0.1,
+                    vz: Math.sin(phi) * Math.sin(theta) * pSpeed
+                };
+                scene.add(particle);
+                explosionParticles.push(particle);
+            }
+        }
+
+        function clearExplosion() {
+            animationState.exploded = false;
+            debrisList.forEach(m => scene.remove(m));
+            debrisList = [];
+            explosionParticles.forEach(p => scene.remove(p));
+            explosionParticles = [];
+            if (cart) {
+                cart.visible = true;
+            }
+        }
+
+        // モグラ・猿タップ時の判定
+        function handleCanvasPointerDown(e) {
+            if (!camera || !scene) return;
+            const rect = canvas.getBoundingClientRect();
+            pointerVector.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerVector.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(pointerVector, camera);
+
+            // 木の猿タップ判定
+            if (treeMonkeyGroup && !monkeyOnCart && !jumpingMonkeyGroup) {
+                const monkeyHits = raycaster.intersectObjects(treeMonkeyGroup.children, true);
+                if (monkeyHits.length > 0) {
+                    triggerMonkeyBoard(e.clientX, e.clientY);
+                    return;
+                }
+            }
+
+            // 落とし穴のモグラタップ判定
+            if (!moleGroup || moleBonusClaimed) return;
+            const hits = raycaster.intersectObjects(moleGroup.children, true);
+            if (hits.length > 0) {
+                moleBonusClaimed = true;
+                money += 1000;
+                updateMoneyUI();
+                playSound('bonus');
+
+                // モグラを穴の中に引っ込める
+                moleGroup.userData.targetY = -1.3;
+
+                // ボーナスポップアップ表示
+                bonusFeedbackText.textContent = '🐹 +1,000円ボーナス！';
+                bonusFeedback.style.left = `${e.clientX}px`;
+                bonusFeedback.style.top = `${e.clientY}px`;
+                bonusFeedback.classList.remove('hidden', 'bonus-pop');
+                void bonusFeedback.offsetWidth;
+                bonusFeedback.classList.add('bonus-pop');
+                setTimeout(() => {
+                    bonusFeedback.classList.add('hidden');
+                }, 1100);
+            }
+        }
+        canvas.addEventListener('pointerdown', handleCanvasPointerDown);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            // レールとジャングルのスクロール演出（爆破・落下時はスクロールを止めて穴への落下を画面内に収める）
+            if ((gameState === 'playing' || isAnimating) && !animationState.exploded && !animationState.falling) {
+                const spd = animationState.speed + (stage - 1) * 0.03;
+                if (jungleGroup) {
+                    jungleGroup.children.forEach((child, idx) => {
+                        if (idx === 0) return; // 地面以外
+                        child.position.z += spd;
+                        if (child.position.z > 20) {
+                            child.position.z = -110;
+                        }
+                    });
+                }
+                if (cliffGroup) {
+                    cliffGroup.children.forEach(rock => {
+                        rock.position.z += spd;
+                        if (rock.position.z > 20) {
+                            rock.position.z = -105;
+                        }
+                    });
+                }
+                if (pitfallGroup) {
+                    pitfallGroup.position.z += spd;
+                }
+                if (branchTrackGroup) {
+                    branchTrackGroup.position.z += spd;
+                }
+                if (treeMonkeyGroup) {
+                    treeMonkeyGroup.position.z += spd * 0.45;
+                    if (treeMonkeyGroup.position.z > 14) {
+                        removeTreeMonkey();
+                    }
+                }
+            }
+
+            // 猿がトロッコへ乗り込む／森へ帰るジャンプアニメーション
+            if (jumpingMonkeyGroup && monkeyJumpAnim) {
+                monkeyJumpAnim.progress += (monkeyJumpAnim.speed || 0.045);
+                const t = Math.min(1, monkeyJumpAnim.progress);
+                if (monkeyJumpAnim.type === 'board') {
+                    const targetPos = new THREE.Vector3(0, 0.65, -0.68);
+                    if (cart) {
+                        targetPos.applyMatrix4(cart.matrixWorld);
+                    }
+                    jumpingMonkeyGroup.position.lerpVectors(monkeyJumpAnim.startPos, targetPos, t);
+                    jumpingMonkeyGroup.position.y += Math.sin(t * Math.PI) * 2.8;
+                    jumpingMonkeyGroup.rotation.y += 0.25;
+                    if (t >= 1) {
+                        scene.remove(jumpingMonkeyGroup);
+                        jumpingMonkeyGroup = null;
+                        monkeyJumpAnim = null;
+                        if (monkeyOnCart) {
+                            attachMonkeyToCart();
+                        }
+                    }
+                } else {
+                    jumpingMonkeyGroup.position.lerpVectors(monkeyJumpAnim.startPos, monkeyJumpAnim.endPos, t);
+                    const hopCount = monkeyJumpAnim.hops || 1;
+                    const hopHeight = hopCount > 1 ? 1.8 : 3.2;
+                    jumpingMonkeyGroup.position.y += Math.abs(Math.sin(t * Math.PI * hopCount)) * hopHeight;
+                    jumpingMonkeyGroup.rotation.y += 0.25;
+                    if (t >= 1) {
+                        scene.remove(jumpingMonkeyGroup);
+                        jumpingMonkeyGroup = null;
+                        monkeyJumpAnim = null;
+                    }
+                }
+            }
+
+            // トロッコの移動・落下アニメーション
+            if (cart && !animationState.exploded) {
+                if (animationState.falling) {
+                    fallVelocity.y -= 0.016;
+                    cart.position.y += fallVelocity.y;
+                    cart.position.z -= 0.04;
+                    cart.rotation.x += fallVelocity.rotX;
+                    cart.rotation.z += fallVelocity.rotZ;
+                    cart.scale.multiplyScalar(0.985);
+                } else if (branchMotion && branchTrackGroup) {
+                    // 二股線路の現在位置に合わせてトロッコの位置と向きを正確に追従させる
+                    const startZ = -3.0 + branchTrackGroup.position.z;
+                    const endZ = branchMotion.endLocalZ + branchTrackGroup.position.z;
+                    const cartZ = cart.position.z;
+                    const dir = branchMotion.side === 'left' ? -1 : 1;
+
+                    let desiredX = 0;
+                    let yaw = 0;
+
+                    if (cartZ < startZ && cartZ > endZ) {
+                        const totalLen = startZ - endZ;
+                        const t = (startZ - cartZ) / totalLen;
+                        if (branchMotion.isCorrect) {
+                            desiredX = dir * 4.2 * Math.sin(t * Math.PI);
+                            const dxDz = -(dir * 4.2 * Math.PI * Math.cos(t * Math.PI)) / totalLen;
+                            yaw = Math.atan(dxDz);
+                        } else {
+                            desiredX = dir * 4.2 * Math.sin(t * (Math.PI / 2));
+                            const dxDz = -(dir * 4.2 * (Math.PI / 2) * Math.cos(t * (Math.PI / 2))) / totalLen;
+                            yaw = Math.atan(dxDz);
+                        }
+                    } else if (!branchMotion.isCorrect && cartZ <= endZ) {
+                        desiredX = dir * 4.2;
+                        yaw = 0;
+                    }
+
+                    // モグラがいる穴への不正解時は、モグラを轢かないよう大きくジャンプして元の線路へ戻る
+                    if (branchMotion.moleJump) {
+                        const jumpStartZ = branchMotion.pitfallLocalZ + branchTrackGroup.position.z + 5.5;
+                        const jumpEndZ = branchMotion.returnEndLocalZ + branchTrackGroup.position.z;
+                        if (cartZ <= jumpStartZ && cartZ >= jumpEndZ) {
+                            const jt = (jumpStartZ - cartZ) / (jumpStartZ - jumpEndZ);
+                            // 落とし穴から元の線路（x=0）へ空中復帰
+                            if (cartZ <= endZ) {
+                                const retT = Math.min(1, (endZ - cartZ) / (endZ - jumpEndZ));
+                                desiredX = dir * 4.2 * (1 - retT);
+                                yaw = -dir * 0.28 * Math.sin(retT * Math.PI);
+                            }
+                            cart.position.y = Math.sin(jt * Math.PI) * 3.6;
+                            cart.rotation.x = Math.cos(jt * Math.PI) * 0.35;
+                        } else {
+                            cart.rotation.x = 0;
+                            if (gameState === 'playing') {
+                                cart.position.y = Math.abs(Math.sin(Date.now() * 0.018)) * 0.05;
+                            }
+                        }
+                    } else {
+                        cart.rotation.x = 0;
+                        if (gameState === 'playing') {
+                            cart.position.y = Math.abs(Math.sin(Date.now() * 0.018)) * 0.05;
+                        }
+                    }
+
+                    cart.position.x = desiredX;
+                    cart.rotation.y = yaw;
+                    cart.rotation.z = -yaw * 0.25;
+                } else {
+                    cart.position.x += (animationState.targetX - cart.position.x) * 0.08;
+                    cart.position.z += (animationState.targetZ - cart.position.z) * 0.08;
+                    cart.rotation.y += (0 - cart.rotation.y) * 0.12;
+                    const tilt = (animationState.targetX - cart.position.x) * -0.06;
+                    cart.rotation.z += (tilt - cart.rotation.z) * 0.1;
+                    // 走行中の軽い揺れ
+                    if (gameState === 'playing') {
+                        cart.position.y = Math.abs(Math.sin(Date.now() * 0.018)) * 0.05;
+                    }
+                }
+            }
+
+            // モグラがひょこっと顔を出すアニメーション
+            if (moleGroup && moleGroup.userData) {
+                moleGroup.position.y += (moleGroup.userData.targetY - moleGroup.position.y) * 0.12;
+            }
+
+            // 爆破破片・火花のアニメーション
+            debrisList.forEach(m => {
+                m.userData.vy -= 0.016;
+                m.position.x += m.userData.vx;
+                m.position.y += m.userData.vy;
+                m.position.z += m.userData.vz;
+                m.rotation.x += m.userData.rx;
+                m.rotation.y += m.userData.ry;
+                m.rotation.z += m.userData.rz;
+            });
+            explosionParticles.forEach(p => {
+                p.position.x += p.userData.vx;
+                p.position.y += p.userData.vy;
+                p.position.z += p.userData.vz;
+                p.scale.multiplyScalar(0.95);
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // --- Game Logic ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function updateMoneyUI() {
+            moneyDisplay.textContent = `所持金: ${money.toLocaleString()}円`;
+            walletBreakdown.innerHTML = '';
+
+            let rem = money;
+            const bills10000 = Math.floor(rem / 10000); rem %= 10000;
+            const bills5000 = Math.floor(rem / 5000); rem %= 5000;
+            const bills1000 = Math.floor(rem / 1000); rem %= 1000;
+            const coins100 = Math.floor(rem / 100);
+
+            for (let i = 0; i < Math.min(bills10000, 5); i++) {
+                const el = document.createElement('span');
+                el.className = 'bill bill-10000';
+                el.textContent = '1万円';
+                walletBreakdown.appendChild(el);
+            }
+            for (let i = 0; i < Math.min(bills5000, 4); i++) {
+                const el = document.createElement('span');
+                el.className = 'bill bill-5000';
+                el.textContent = '5千円';
+                walletBreakdown.appendChild(el);
+            }
+            for (let i = 0; i < Math.min(bills1000, 5); i++) {
+                const el = document.createElement('span');
+                el.className = 'bill bill-1000';
+                el.textContent = '千円';
+                walletBreakdown.appendChild(el);
+            }
+            for (let i = 0; i < Math.min(coins100, 9); i++) {
+                const el = document.createElement('span');
+                el.className = 'coin';
+                el.textContent = '100';
+                walletBreakdown.appendChild(el);
+            }
+        }
+
+        function updateStageUI() {
+            const inStageNum = (questionIndex % QUESTIONS_PER_STAGE) + 1;
+            stageDisplay.textContent = `ステージ ${stage} (${inStageNum}/${QUESTIONS_PER_STAGE}問)`;
+        }
+
+        function startGame(isRevive = false) {
+            initAudio();
+            hideKeypad();
+            clearChoiceTimeouts();
+            clearInterval(timerId);
+            if (!isRevive) {
+                playerName = nameInput.value.trim() || 'ななし';
+                money = 0;
+                stage = 1;
+                questionIndex = 0;
+                gameOverCount = 0;
+                shuffledQuestions = shuffleArray(uniqueQuestions);
+                monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+            } else {
+                // 復活時は次の問題へ進める（同じ問題を出さないため）
+                questionIndex++;
+                if (questionIndex % QUESTIONS_PER_STAGE === 0) {
+                    stage++;
+                    monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+                }
+            }
+
+            monkeyOnCart = false;
+            monkeyCorrectCount = 0;
+            detachMonkeyFromCart();
+            removeTreeMonkey();
+            if (jumpingMonkeyGroup) {
+                scene.remove(jumpingMonkeyGroup);
+                jumpingMonkeyGroup = null;
+            }
+            monkeyJumpAnim = null;
+
+            gameState = 'playing';
+            isAnimating = false;
+            branchMotion = null;
+            clearExplosion();
+            animationState.falling = false;
+            animationState.targetX = 0;
+            animationState.targetZ = 4;
+            if (cart) {
+                cart.position.set(0, 0, 4);
+                cart.rotation.set(0, 0, 0);
+                cart.scale.set(1, 1, 1);
+            }
+            removePitfall();
+            removeBranchTracks();
+
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            fallScreen.classList.add('hidden');
+            explosionFeedback.classList.add('hidden');
+            stageClearScreen.classList.add('hidden');
+            correctFeedback.classList.add('hidden');
+            gameUi.classList.remove('hidden');
+
+            updateMoneyUI();
+            startBGM();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (gameState !== 'playing') return;
+            isAnimating = false;
+
+            // 全問題が一巡するまで同じ問題を出さない。一巡したら再度シャッフルして無限に継続
+            if (questionIndex >= shuffledQuestions.length) {
+                shuffledQuestions = shuffleArray(uniqueQuestions);
+                questionIndex = 0;
+            }
+
+            currentQuestion = shuffledQuestions[questionIndex];
+            kanjiDisplay.textContent = currentQuestion.kanji;
+
+            // 選択肢を左右ランダムに配置
+            const isCorrectLeft = Math.random() < 0.5;
+            if (isCorrectLeft) {
+                choiceAText.textContent = currentQuestion.correct;
+                choiceBText.textContent = currentQuestion.incorrect;
+                choiceAButton.dataset.correct = 'true';
+                choiceBButton.dataset.correct = 'false';
+            } else {
+                choiceAText.textContent = currentQuestion.incorrect;
+                choiceBText.textContent = currentQuestion.correct;
+                choiceAButton.dataset.correct = 'false';
+                choiceBButton.dataset.correct = 'true';
+            }
+
+            choiceAButton.disabled = false;
+            choiceBButton.disabled = false;
+            branchMotion = null;
+            animationState.targetX = 0;
+            animationState.targetZ = 4;
+            removePitfall();
+            removeBranchTracks();
+            removeTreeMonkey();
+
+            // 10問に1回、ランダムな問題で左右どちらかの木に猿を表示
+            if ((questionIndex % QUESTIONS_PER_STAGE) === monkeyAppearQuestionInStage && !monkeyOnCart) {
+                spawnTreeMonkey();
+            }
+
+            updateStageUI();
+            startTimer();
+        }
+
+        function startTimer() {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            timeLeft = 6;
+            timerDisplay.textContent = timeLeft;
+            timerDisplay.classList.remove('text-red-500');
+            timerDisplay.classList.add('text-yellow-300');
+
+            timerId = setInterval(() => {
+                if (gameState !== 'playing') {
+                    clearInterval(timerId);
+                    timerId = null;
+                    return;
+                }
+                if (isAnimating) return;
+                timeLeft--;
+                timerDisplay.textContent = Math.max(0, timeLeft);
+
+                if (timeLeft <= 3 && timeLeft > 0) {
+                    playSound('tick');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    timerId = null;
+                    handleTimeOver();
+                }
+            }, 1000);
+        }
+
+        function handleTimeOver() {
+            if (isAnimating || gameState !== 'playing') return;
+            isAnimating = true;
+            gameState = 'timeover';
+            stopBGM();
+            choiceAButton.disabled = true;
+            choiceBButton.disabled = true;
+
+            // タイムオーバー時はトロッコが爆破して四方八方に飛び散る
+            playSound('explosion');
+            explodeCart();
+            explosionFeedback.classList.remove('hidden');
+
+            const tId = setTimeout(() => {
+                explosionFeedback.classList.add('hidden');
+                showEndScreen();
+            }, 1500);
+            choiceTimeoutIds.push(tId);
+        }
+
+        function handleChoice(side) {
+            if (isAnimating || gameState !== 'playing') return;
+            isAnimating = true;
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            clearChoiceTimeouts();
+            choiceAButton.disabled = true;
+            choiceBButton.disabled = true;
+
+            const chosenBtn = side === 'left' ? choiceAButton : choiceBButton;
+            const isCorrect = chosenBtn.dataset.correct === 'true';
+            const correctSide = isCorrect ? side : (side === 'left' ? 'right' : 'left');
+            const wrongSide = isCorrect ? (side === 'left' ? 'right' : 'left') : side;
+            // 二股線路と不正解側の落とし穴を生成（カメラ前方でしっかり見える位置に配置）
+            const spd = animationState.speed + (stage - 1) * 0.03;
+            const reachFrames = isCorrect ? 90 : 76;
+            const pitfallZ = 4 - spd * reachFrames;
+            createBranchTracks(correctSide, pitfallZ);
+            spawnPitfall(wrongSide, pitfallZ);
+            const hasMole = !isCorrect && (moleGroup !== null);
+
+            // トロッコの軌道を二股線路のカーブ（分岐〜合流／落とし穴）に一致させる
+            branchMotion = {
+                side: side,
+                isCorrect: isCorrect,
+                endLocalZ: isCorrect ? (pitfallZ - 14.0) : pitfallZ,
+                pitfallLocalZ: pitfallZ,
+                returnEndLocalZ: pitfallZ - 14.0,
+                moleJump: hasMole
+            };
+
+            if (isCorrect) {
+                playSound('correct');
+                const reward = monkeyOnCart ? 200 : 100; // 猿が乗っている間は賞金2倍
+                money += reward;
+                updateMoneyUI();
+
+                if (monkeyOnCart) {
+                    monkeyCorrectCount++;
+                    if (monkeyCorrectCount >= 5) {
+                        triggerMonkeyLeave(true);
+                    }
+                }
+
+                // 正解フィードバック表示（ちらつき防止のためクラスをリセットしてから再生）
+                if (monkeyOnCart) {
+                    monkeyRewardBadge.classList.remove('hidden');
+                } else {
+                    monkeyRewardBadge.classList.add('hidden');
+                }
+                correctFeedback.classList.remove('hidden');
+                correctFeedbackText.classList.remove('correct-text-pop');
+                void correctFeedbackText.offsetWidth;
+                correctFeedbackText.classList.add('correct-text-pop');
+
+                const t1 = setTimeout(() => {
+                    correctFeedback.classList.add('hidden');
+                    correctFeedbackText.classList.remove('correct-text-pop');
+                    monkeyRewardBadge.classList.add('hidden');
+                }, 800);
+                choiceTimeoutIds.push(t1);
+
+                // 二股線路を通って元の線路に戻ったあと次の問題へ進む
+                const tNext = setTimeout(() => {
+                    branchMotion = null;
+                    removePitfall();
+                    removeBranchTracks();
+                    questionIndex++;
+                    // 10問正解するごとに次のステージへ進む
+                    if (questionIndex % QUESTIONS_PER_STAGE === 0) {
+                        stage++;
+                        monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+                        playSound('stageClear');
+                        stageClearText.textContent = `ステージ ${stage}`;
+                        stageClearScreen.classList.remove('hidden');
+
+                        const tStage = setTimeout(() => {
+                            stageClearScreen.classList.add('hidden');
+                            isAnimating = false;
+                            loadQuestion();
+                        }, 2200);
+                        choiceTimeoutIds.push(tStage);
+                    } else {
+                        isAnimating = false;
+                        loadQuestion();
+                    }
+                }, 2100);
+                choiceTimeoutIds.push(tNext);
+            } else if (hasMole) {
+                // 不正解でもモグラがいる穴なら、モグラを轢かないようジャンプで飛び越えて元の線路に戻り続行
+                const tJump = setTimeout(() => {
+                    playSound('jump');
+                }, 1050);
+                choiceTimeoutIds.push(tJump);
+
+                const tContinue = setTimeout(() => {
+                    branchMotion = null;
+                    if (cart) {
+                        cart.rotation.x = 0;
+                        cart.position.y = 0;
+                    }
+                    removePitfall();
+                    removeBranchTracks();
+                    questionIndex++;
+                    if (questionIndex % QUESTIONS_PER_STAGE === 0) {
+                        stage++;
+                        monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+                        playSound('stageClear');
+                        stageClearText.textContent = `ステージ ${stage}`;
+                        stageClearScreen.classList.remove('hidden');
+
+                        const tStage = setTimeout(() => {
+                            stageClearScreen.classList.add('hidden');
+                            isAnimating = false;
+                            loadQuestion();
+                        }, 2200);
+                        choiceTimeoutIds.push(tStage);
+                    } else {
+                        isAnimating = false;
+                        loadQuestion();
+                    }
+                }, 2200);
+                choiceTimeoutIds.push(tContinue);
+            } else {
+                // 不正解の場合：落とし穴に落ちる前に猿は落とし穴とは反対側へぴょんぴょんジャンプして消える
+                stopBGM();
+                if (monkeyOnCart) {
+                    const oppositeDir = wrongSide === 'right' ? -1 : 1;
+                    const tMonkeyLeave = setTimeout(() => {
+                        triggerMonkeyLeave(false, oppositeDir);
+                    }, 350);
+                    choiceTimeoutIds.push(tMonkeyLeave);
+                }
+
+                const tFall = setTimeout(() => {
+                    playSound('wrong');
+                    branchMotion = null;
+                    animationState.falling = true;
+                    fallVelocity = { y: -0.05, rotX: -0.085, rotY: 0, rotZ: side === 'left' ? 0.055 : -0.055 };
+                }, 1260);
+                choiceTimeoutIds.push(tFall);
+
+                // 穴へ吸い込まれる様子を見せたあと、水中落下アニメーションへ移行
+                const tAnim = setTimeout(() => {
+                    removePitfall();
+                    removeBranchTracks();
+                    if (cart) {
+                        cart.scale.set(1, 1, 1);
+                    }
+                    playFallAnimation();
+                }, 2350);
+                choiceTimeoutIds.push(tAnim);
+            }
+        }
+
+        function playFallAnimation() {
+            gameState = 'falling';
+            fallScreen.classList.remove('hidden');
+            splash.classList.add('hidden');
+
+            // 初期位置リセット
+            fallTrolley.classList.remove('sinking');
+            fallTrolley.style.transition = 'none';
+            fallTrolley.style.top = '-120px';
+            fallTrolley.style.opacity = '1';
+            fallTrolley.style.transform = 'translateX(-50%) rotate(0deg)';
+
+            // 強制リフロー後に水面（72%）まで落下開始
+            void fallTrolley.offsetWidth;
+            fallTrolley.style.transition = 'top 1.3s cubic-bezier(0.55, 0.055, 0.675, 0.19), transform 1.3s ease-in';
+            fallTrolley.style.top = '70%';
+            fallTrolley.style.transform = 'translateX(-50%) rotate(220deg)';
+
+            // 水面到達時に水しぶき＆水中にゆっくり沈む
+            setTimeout(() => {
+                playSound('splash');
+                splash.classList.remove('hidden');
+
+                fallTrolley.classList.add('sinking');
+                fallTrolley.style.transition = 'top 2.4s ease-out, transform 2.4s ease-out, opacity 2.4s ease-out';
+                fallTrolley.style.top = '96%';
+                fallTrolley.style.transform = 'translateX(-50%) rotate(260deg) scale(0.85)';
+                fallTrolley.style.opacity = '0.25';
+            }, 1300);
+
+            // ゆっくり沈んだ後にゲームオーバー画面へ
+            setTimeout(() => {
+                fallScreen.classList.add('hidden');
+                showEndScreen();
+            }, 3400);
+        }
+
+        function showEndScreen() {
+            gameState = 'gameover';
+            gameOverCount++;
+            endScreen.classList.remove('hidden');
+            playerNameDisplay.textContent = `${playerName} さん`;
+            
+            const now = new Date();
+            datetimeDisplay.textContent = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            finalScore.textContent = `獲得賞金: ${money.toLocaleString()}円`;
+
+            endMessage.textContent = 'GAME OVER';
+            endMessage.className = 'text-4xl sm:text-5xl md:text-6xl font-extrabold mb-4 text-shadow text-red-500 tracking-wider text-center whitespace-nowrap';
+            
+            // パラシュートで2人が落ちてくるアニメーションを再生
+            spawnParachutes();
+
+            if (gameOverCount === 1) {
+                // 1回目のゲームオーバー：無料・所持金そのまま復活
+                restartButton.textContent = '復活できるけど、どーする？';
+                quitButton.textContent = 'やめとく';
+                quitButton.classList.remove('hidden');
+                restartButton.onclick = () => {
+                    startGame(true);
+                };
+            } else if (money >= 1000) {
+                // 2回目以降のゲームオーバー（所持金1,000円以上）：1,000円課金して復活
+                restartButton.textContent = '1000円で復活できるけど、どーする？';
+                quitButton.textContent = 'やめとく';
+                quitButton.classList.remove('hidden');
+                restartButton.onclick = () => {
+                    money -= 1000;
+                    startGame(true);
+                };
+            } else {
+                // 2回目以降のゲームオーバー（所持金1,000円未満）：最初から再挑戦
+                restartButton.textContent = 'もう一度挑戦しよう';
+                quitButton.textContent = 'やめとく';
+                quitButton.classList.remove('hidden');
+                restartButton.onclick = () => startGame(false);
+            }
+        }
+
+        function spawnParachutes() {
+            survivorsContainer.innerHTML = '';
+            // 獲得賞金バッジに重ならないよう、左右の外側に着地させる
+            const leftPositions = ['calc(50% - 235px)', 'calc(50% + 235px)'];
+            const delays = ['0s', '0.5s'];
+
+            [0, 1].forEach((idx) => {
+                const div = document.createElement('div');
+                div.className = 'survivor absolute flex flex-col items-center';
+                div.style.left = leftPositions[idx];
+                div.style.top = '0px';
+                div.style.transform = 'translate(-50%, -150px)';
+                div.style.animationDelay = delays[idx];
+                div.innerHTML = `
+                    <span class="text-6xl md:text-7xl drop-shadow-lg">🪂</span>
+                `;
+                survivorsContainer.appendChild(div);
+            });
+        }
+
+        function returnToTitle() {
+            stopBGM();
+            clearChoiceTimeouts();
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            clearExplosion();
+            removePitfall();
+            removeBranchTracks();
+            removeTreeMonkey();
+            detachMonkeyFromCart();
+            if (jumpingMonkeyGroup) {
+                scene.remove(jumpingMonkeyGroup);
+                jumpingMonkeyGroup = null;
+            }
+            monkeyOnCart = false;
+            monkeyCorrectCount = 0;
+            monkeyJumpAnim = null;
+            branchMotion = null;
+            isAnimating = false;
+            gameState = 'start';
+            endScreen.classList.add('hidden');
+            fallScreen.classList.add('hidden');
+            explosionFeedback.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', () => startGame(false));
+        quitButton.addEventListener('click', returnToTitle);
+        choiceAButton.addEventListener('click', () => handleChoice('left'));
+        choiceBButton.addEventListener('click', () => handleChoice('right'));
+        muteButton.addEventListener('click', toggleMute);
+        muteButtonStart.addEventListener('click', toggleMute);
+
+        // キーボード矢印キー対応
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'playing' || isAnimating) return;
+            if (e.key === 'ArrowLeft') {
+                handleChoice('left');
+            } else if (e.key === 'ArrowRight') {
+                handleChoice('right');
+            }
+        });
+
+        // 長押しや右クリックでのコンテキストメニュー表示を防止
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        // ダブルタップによる画面拡大・選択メニュー表示を防止
+        let lastTouchEndTime = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEndTime <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEndTime = now;
+        }, { passive: false });
+
+        // スクリーンショット機能（背景の透け感・パラシュート着地位置を含めた最終画面を保存）
+        screenshotButton.addEventListener('click', () => {
+            if (typeof html2canvas === 'undefined') return;
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+
+            // パラシュートを着地位置に固定した状態でキャプチャ
+            const survivorEls = survivorsContainer.querySelectorAll('.survivor');
+            survivorEls.forEach(el => {
+                el.style.animation = 'none';
+                el.style.transform = 'translate(-50%, 49vh) rotate(0deg)';
+            });
+
+            // スクショに写り込まないようカメラボタンとトーストを一時非表示
+            screenshotButton.classList.add('invisible');
+            toastMsg.classList.add('hidden');
+
+            html2canvas(document.getElementById('capture-area'), {
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: null,
+                scale: window.devicePixelRatio || 1,
+                onclone: (clonedDoc) => {
+                    const clonedEnd = clonedDoc.getElementById('end-screen');
+                    if (clonedEnd) {
+                        clonedEnd.style.backgroundColor = 'rgba(0, 0, 0, 0.72)';
+                    }
+                    const clonedSurvivors = clonedDoc.querySelectorAll('#survivors .survivor');
+                    clonedSurvivors.forEach(el => {
+                        el.style.animation = 'none';
+                        el.style.transform = 'translate(-50%, 49vh) rotate(0deg)';
+                    });
+                }
+            }).then(capturedCanvas => {
+                screenshotButton.classList.remove('invisible');
+                const link = document.createElement('a');
+                link.download = `kanji_trolley_${playerName}.png`;
+                link.href = capturedCanvas.toDataURL('image/png');
+                link.click();
+                toastMsg.classList.remove('hidden');
+                setTimeout(() => toastMsg.classList.add('hidden'), 3000);
+            }).catch(() => {
+                screenshotButton.classList.remove('invisible');
+            });
+        });
+
+        // 初期化
+        window.onload = function() {
+            initThree();
+        };
+    </script>
+</body>
+</html>
